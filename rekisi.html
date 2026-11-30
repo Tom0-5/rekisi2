@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>歴史B マスタークイズ（第1回〜第6回）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.04);
+        }
+        .btn-press {
+            transition: transform 0.1s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.97);
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(8px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.35s ease-in-out;
+        }
+        /* カスタムスクロールバー非表示（スマホUI向け） */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col items-center justify-start selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- スマホ枠コンテナ（PCでもスマホアプリのように中央に見やすく表示） -->
+    <div id="app-container" class="w-full max-w-md min-h-screen bg-slate-50 shadow-2xl flex flex-col relative overflow-x-hidden">
+
+        <!-- トップヘッダー -->
+        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-700 text-white flex items-center justify-center font-black text-lg shadow-sm">
+                    歴
+                </div>
+                <div>
+                    <h1 class="text-base font-extrabold tracking-tight text-slate-900 leading-tight">歴史B マスター</h1>
+                    <p class="text-[11px] font-medium text-slate-500">第1回〜第6回 完全対応</p>
+                </div>
+            </div>
+            <button id="home-btn" onclick="goHome()" class="hidden px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold btn-press flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+                ホーム
+            </button>
+        </header>
+
+        <!-- メインコンテンツエリア -->
+        <main class="flex-1 flex flex-col p-4 pb-8">
+
+            <!-- ================= 1. ホーム画面（単元・モード選択） ================= -->
+            <section id="screen-home" class="flex-1 flex flex-col gap-5 animate-pop">
+                
+                <!-- 学習ステータスカード -->
+                <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 rounded-2xl p-4 text-white shadow-lg relative overflow-hidden">
+                    <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-indigo-500/20 blur-xl"></div>
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-300">学習進捗ダッシュボード</span>
+                        <span id="total-count-badge" class="text-xs bg-white/15 px-2.5 py-0.5 rounded-full font-semibold">全85問</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 text-center">
+                        <div class="bg-white/10 rounded-xl p-2.5 backdrop-blur-sm">
+                            <div id="stat-mastered" class="text-xl font-black text-emerald-400">0</div>
+                            <div class="text-[11px] text-slate-300 font-medium mt-0.5">習得済み</div>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-2.5 backdrop-blur-sm">
+                            <div id="stat-mistakes" class="text-xl font-black text-rose-400">0</div>
+                            <div class="text-[11px] text-slate-300 font-medium mt-0.5">要復習</div>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-2.5 backdrop-blur-sm">
+                            <div id="stat-rate" class="text-xl font-black text-amber-300">0%</div>
+                            <div class="text-[11px] text-slate-300 font-medium mt-0.5">達成率</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 出題モード選択 -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 px-1">1. 出題形式を選ぶ</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="mode-btn-4choice" onclick="selectMode('4choice')" class="p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition-all btn-press relative">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-black">4択</span>
+                                <span id="check-4choice" class="w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            </div>
+                            <div class="text-sm font-extrabold text-slate-900">4択クイズ</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">タップでテンポよく演習</div>
+                        </button>
+
+                        <button id="mode-btn-flashcard" onclick="selectMode('flashcard')" class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition-all btn-press relative">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-black">暗記</span>
+                                <span id="check-flashcard" class="hidden w-4 h-4 rounded-full bg-indigo-600 text-white flex items-center justify-center text-[10px]">✓</span>
+                            </div>
+                            <div class="text-sm font-extrabold text-slate-900">一問一答・暗記</div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">答えを隠して自己チェック</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 出題数設定 -->
+                <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                        <div class="text-xs font-bold text-slate-800">1回の出題数</div>
+                        <div class="text-[11px] text-slate-500">単元内の問題数上限</div>
+                    </div>
+                    <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+                        <button onclick="setQuestionLimit(10)" id="limit-10" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm btn-press">10問</button>
+                        <button onclick="setQuestionLimit(20)" id="limit-20" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 btn-press">20問</button>
+                        <button onclick="setQuestionLimit(999)" id="limit-all" class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 btn-press">全問</button>
+                    </div>
+                </div>
+
+                <!-- 苦手克服ボタン -->
+                <button id="btn-review-mistakes" onclick="startQuiz('mistakes')" class="w-full p-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-orange-500 text-white font-bold shadow-md shadow-rose-500/20 flex items-center justify-between btn-press disabled:opacity-40 disabled:pointer-events-none">
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center text-lg">🔥</div>
+                        <div class="text-left">
+                            <div class="text-sm font-extrabold">苦手克服モード（間違えた問題）</div>
+                            <div id="mistake-subtext" class="text-[11px] text-rose-100">現在 0 問の要復習問題があります</div>
+                        </div>
+                    </div>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                </button>
+
+                <!-- 単元リスト -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 px-1">2. 単元を選んでスタート</label>
+                    <div id="unit-list" class="flex flex-col gap-2.5">
+                        <!-- JSで単元カードを動的生成 -->
+                    </div>
+                </div>
+
+                <!-- データリセット -->
+                <div class="pt-2 text-center">
+                    <button onclick="confirmResetProgress()" class="text-xs text-slate-400 hover:text-slate-600 underline py-2">
+                        学習履歴をリセットする
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ================= 2. クイズプレイ画面 ================= -->
+            <section id="screen-quiz" class="hidden flex-1 flex flex-col justify-between animate-pop">
+                <div>
+                    <!-- 進捗バー＆ステータス -->
+                    <div class="mb-4">
+                        <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                            <span id="quiz-unit-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800">第1回</span>
+                            <div class="flex items-center gap-2">
+                                <span id="combo-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-extrabold">🔥 2連続!</span>
+                                <span id="quiz-progress-text" class="text-slate-600">1 / 10</span>
+                            </div>
+                        </div>
+                        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                            <div id="quiz-progress-bar" class="h-full bg-indigo-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+                        </div>
+                    </div>
+
+                    <!-- 問題文カード -->
+                    <div id="question-card" class="bg-white rounded-3xl p-5 border border-slate-200/80 card-shadow mb-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-[11px] font-extrabold tracking-wider text-indigo-600 uppercase">QUESTION</span>
+                            <span id="question-status-tag" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">未習得</span>
+                        </div>
+                        <p id="question-text" class="text-[17px] leading-relaxed font-bold text-slate-900">
+                            問題文がここに表示されます。
+                        </p>
+                    </div>
+
+                    <!-- A. 4択モードエリア -->
+                    <div id="area-4choice" class="flex flex-col gap-2.5">
+                        <!-- JSで選択肢ボタンを4つ生成 -->
+                    </div>
+
+                    <!-- B. 一問一答（暗記カード）モードエリア -->
+                    <div id="area-flashcard" class="hidden flex flex-col gap-3">
+                        <div id="flashcard-answer-box" class="hidden bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-4 text-center animate-pop">
+                            <div class="text-xs font-bold text-indigo-500 mb-1">正解（重要語句）</div>
+                            <div id="flashcard-answer-text" class="text-2xl font-black text-indigo-950 tracking-wide">
+                                正解語句
+                            </div>
+                        </div>
+
+                        <button id="btn-reveal-answer" onclick="revealFlashcardAnswer()" class="w-full py-4 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-base shadow-lg shadow-indigo-600/25 btn-press">
+                            答えを表示する
+                        </button>
+
+                        <div id="flashcard-judge-buttons" class="hidden grid grid-cols-2 gap-3">
+                            <button onclick="judgeFlashcard(false)" class="py-3.5 px-4 rounded-2xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-extrabold text-sm border border-rose-200 btn-press flex flex-col items-center">
+                                <span>❌ まだ曖昧</span>
+                                <span class="text-[10px] font-normal mt-0.5">復習リストへ追加</span>
+                            </button>
+                            <button onclick="judgeFlashcard(true)" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 btn-press flex flex-col items-center">
+                                <span>⭕ 完璧に覚えた！</span>
+                                <span class="text-[10px] font-normal text-emerald-100 mt-0.5">習得済みにする</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 解説＆フィードバックパネル（回答後に表示） -->
+                    <div id="feedback-panel" class="hidden mt-4 rounded-2xl p-4 border animate-pop">
+                        <div class="flex items-center gap-2 mb-1.5">
+                            <span id="feedback-icon" class="text-lg">⭕</span>
+                            <span id="feedback-title" class="font-extrabold text-base">正解！</span>
+                        </div>
+                        <p id="feedback-explanation" class="text-xs leading-relaxed text-slate-700">
+                            解説テキストがここに入ります。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 次へボタン（回答後に表示） -->
+                <div id="next-btn-container" class="hidden pt-4 sticky bottom-2">
+                    <button id="btn-next-question" onclick="nextQuestion()" class="w-full py-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-base shadow-xl btn-press flex items-center justify-center gap-2">
+                        <span id="next-btn-label">次の問題へ</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                    </button>
+                </div>
+            </section>
+
+
+            <!-- ================= 3. リザルト画面 ================= -->
+            <section id="screen-result" class="hidden flex-1 flex flex-col gap-5 animate-pop">
+                <div class="bg-white rounded-3xl p-6 border border-slate-200/80 card-shadow text-center">
+                    <div id="result-emoji" class="text-5xl mb-2">🎉</div>
+                    <h2 id="result-title" class="text-xl font-black text-slate-900">お疲れさまでした！</h2>
+                    <p id="result-subtitle" class="text-xs text-slate-500 mt-1">今回の学習結果レポート</p>
+
+                    <div class="my-5 flex items-center justify-center gap-6">
+                        <div>
+                            <div class="text-3xl font-black text-indigo-600"><span id="result-score">8</span><span class="text-base text-slate-400 font-bold"> / <span id="result-total">10</span></span></div>
+                            <div class="text-[11px] font-bold text-slate-500 mt-0.5">正解数</div>
+                        </div>
+                        <div class="w-px h-10 bg-slate-200"></div>
+                        <div>
+                            <div id="result-accuracy" class="text-3xl font-black text-emerald-600">80%</div>
+                            <div class="text-[11px] font-bold text-slate-500 mt-0.5">正答率</div>
+                        </div>
+                        <div class="w-px h-10 bg-slate-200"></div>
+                        <div>
+                            <div id="result-max-combo" class="text-3xl font-black text-amber-500">5</div>
+                            <div class="text-[11px] font-bold text-slate-500 mt-0.5">最大連続</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button onclick="retryCurrentUnit()" class="py-3 px-4 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-extrabold text-xs btn-press">
+                            もう一度挑戦する
+                        </button>
+                        <button onclick="goHome()" class="py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs btn-press">
+                            単元選択へ戻る
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 解答一覧レビュー -->
+                <div>
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 px-1">今回の問題ふりかえり</h3>
+                    <div id="result-review-list" class="flex flex-col gap-2.5">
+                        <!-- JSで結果リスト生成 -->
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- カスタム確認モーダル（alert/confirm代替） -->
+        <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl animate-pop">
+                <h3 id="modal-title" class="text-base font-black text-slate-900 mb-2">確認</h3>
+                <p id="modal-message" class="text-xs text-slate-600 leading-relaxed mb-5">メッセージ</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="closeModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs btn-press">キャンセル</button>
+                    <button id="modal-confirm-btn" class="py-2.5 rounded-xl bg-rose-600 text-white font-bold text-xs btn-press">実行する</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. 問題データベース（第1回〜第6回 全85問）
+        // =========================================================================
+        const UNITS = [
+            { id: 'all', title: '全範囲ランダム出題', subtitle: '第1回〜第6回の全問題から出題', badge: '総合', color: 'from-indigo-600 to-violet-600' },
+            { id: '1', title: '第1回：大戦後の欧米・アジア', subtitle: 'ヴェルサイユ体制・ドイツ革命・ファシズム・三・一運動', badge: '第1回', color: 'from-blue-600 to-cyan-600' },
+            { id: '2', title: '第2回：東欧諸国・ソ連・アジア', subtitle: '東欧の独立・ソ連の五か年計画・北伐・インド独立運動', badge: '第2回', color: 'from-emerald-600 to-teal-600' },
+            { id: '3', title: '第3回：戦間期の日本', subtitle: '大正デモクラシー・大衆文化・昭和恐慌・満州事変と軍部', badge: '第3回', color: 'from-amber-600 to-orange-600' },
+            { id: '4', title: '第4回：八田與一と台湾の水利事業', subtitle: '嘉南大圳・烏山頭ダムと台湾の農業発展', badge: '第4回', color: 'from-teal-600 to-emerald-600' },
+            { id: '5', title: '第5回：世界恐慌とファシズム', subtitle: 'ニューディール・ナチス政権・スペイン内戦・宥和政策', badge: '第5回', color: 'from-rose-600 to-pink-600' },
+            { id: '6', title: '第6回：第二次世界大戦', subtitle: '独ソ戦・太平洋戦争・連合国の反攻とポツダム宣言', badge: '第6回', color: 'from-slate-700 to-slate-900' }
+        ];
+
+        const QUESTIONS = [
+            // --- 第1回 (19問) ---
+            { id: '1-1', unit: '1', q: '第一次世界大戦末期から戦後のドイツで社会変革を目指し、1919年1月にベルリンで武装蜂起を起こした急進的左派勢力は？', a: 'スパルタクス団', distractors: ['ナチ党', 'ボルシェヴィキ', 'ファシスト党'], exp: 'カール＝リープクネヒトやローザ＝ルクセンブルクらが指導しましたが、政府軍や義勇軍によって鎮圧されました。' },
+            { id: '1-2', unit: '1', q: '1919年6月にパリ講和会議を経て調印された、ドイツに巨額の賠償金や領土割譲などを課した講和条約は？', a: 'ヴェルサイユ条約', distractors: ['ロカルノ条約', 'サン＝ジェルマン条約', 'ブレスト＝リトフスク条約'], exp: 'この条約を中心とした戦後の国際秩序を「ヴェルサイユ体制」と呼びます。' },
+            { id: '1-3', unit: '1', q: 'アメリカ大統領ウィルソンが「十四か条の平和原則」で提唱した、各民族が自らの運命を決定し独立国を持つ権利があるという原則は？', a: '民族自決', distractors: ['門戸開放', '集団安全保障', '非暴力・不服従'], exp: '主にヨーロッパの敗戦国（ドイツ・オーストリアなど）の旧領土に適用され、東欧諸国の独立を促しました。' },
+            { id: '1-4', unit: '1', q: 'パリ講和会議で「十四か条の平和原則」を掲げ、国際連盟の設立を提案した当時のアメリカ大統領は？', a: 'ウィルソン', distractors: ['ローズヴェルト', 'フーヴァー', 'トルーマン'], exp: '提唱者であるウィルソンの意向に反し、アメリカ上院の反対でアメリカ自身は国際連盟に不参加となりました。' },
+            { id: '1-5', unit: '1', q: 'パリ講和会議において「虎」の異名をとり、ドイツに対する徹底的な報復と厳しい賠償・制裁を主張したフランス首相は？', a: 'クレマンソー', distractors: ['ブリアン', 'ポアンカレ', 'ペタン'], exp: '二度とドイツがフランスを侵略できないよう、極めて厳しい講和条件を求めました。' },
+            { id: '1-6', unit: '1', q: 'パリ講和会議でウィルソン（米）・クレマンソー（仏）とともに「三巨頭」の一人として会議を主導したイギリス首相は？', a: 'ロイド＝ジョージ', distractors: ['チェンバレン', 'チャーチル', 'マクドナルド'], exp: 'イギリスの植民地や海上覇権を維持しつつ、ヨーロッパの勢力均衡を重視しました。' },
+            { id: '1-7', unit: '1', q: '1920年3月、ヴェルサイユ条約の軍備縮小に不満を持つドイツの右翼・軍部がベルリンを一時占拠した反乱事件は？', a: 'カップ一揆', distractors: ['ミュンヘン一揆', 'スパルタクス団蜂起', '二・二六事件'], exp: '労働者たちのゼネラル＝ストライキ（ゼネスト）の抵抗にあい、わずか数日で失敗に終わりました。' },
+            { id: '1-8', unit: '1', q: '1920年にジュネーヴに本部を置いて発足した、史上初の本格的な国際平和機構は？', a: '国際連盟', distractors: ['国際連合', 'コミンテルン', '北大西洋条約機構'], exp: 'アメリカの不参加や、総会・理事会での全会一致制などの弱点を抱えていました。' },
+            { id: '1-9', unit: '1', q: '1919年に当時世界で最も民主的と言われた憲法を制定し、成立した戦後ドイツの共和政体は？', a: 'ヴァイマール共和国', distractors: ['ドイツ帝国', 'ヴィシー政府', 'ドイツ民主共和国'], exp: '男女普通選挙や生存権の保障など先進的な憲法を持ちましたが、左右両派からの攻撃と経済危機に苦しみました。' },
+            { id: '1-10', unit: '1', q: '1923年1月、ドイツの賠償金支払いの遅延を理由に、フランスとベルギーがドイツ最大の工業地帯を占領した出来事は？', a: 'ルール占領', distractors: ['ラインラント進駐', 'ズデーテン割譲', 'ダンケルク撤退'], exp: 'ドイツ政府が消極的抵抗（ストライキ支援）を行ったため、ドイツ経済は完全に麻痺しました。' },
+            { id: '1-11', unit: '1', q: 'ルール占領への対抗策としてドイツ政府が紙幣を乱発した結果、1923年に発生した天文学的な物価上昇を何というか？', a: 'ハイパーインフレーション', distractors: ['世界大恐慌', '金融恐慌', 'スタグフレーション'], exp: 'パン1個が数千億〜1兆マルクに達し、レンテンマルクの発行によってようやく収束しました。' },
+            { id: '1-12', unit: '1', q: '1923年以降、ドイツの首相・外相としてインフレの収束や諸外国との協調外交を進め、経済再建に尽力した政治家は？', a: 'シュトレーゼマン', distractors: ['ヒンデンブルク', 'エーベルト', 'ブリューニング'], exp: 'フランスのブリアン外相とともに国際協調を進め、ノーベル平和賞を受賞しました。' },
+            { id: '1-13', unit: '1', q: '対独強硬策を転換してドイツのシュトレーゼマンと協調し、ロカルノ条約や不戦条約の締結に尽力したフランス外相・首相は？', a: 'ブリアン', distractors: ['クレマンソー', 'ド＝ゴール', 'ダラディエ'], exp: '独仏の和解を進め、1920年代後半の「ロカルノの春」と呼ばれる平和な時代を築きました。' },
+            { id: '1-14', unit: '1', q: '1924年、アメリカの銀行家らの委員会が作成した、ドイツの年間賠償支払額の軽減と外資導入を定めた案は？', a: 'ドーズ案', distractors: ['ヤング案', 'ニューディール', 'マーシャル＝プラン'], exp: 'これによりアメリカ資本がドイツに流入し、ドイツ経済は急速に復興しました。' },
+            { id: '1-15', unit: '1', q: 'イギリスの植民地支配に対して独立戦争を戦い、1922年に自治領（自由国）として実質的な独立を果たした国は？', a: 'アイルランド', distractors: ['スコットランド', 'フィンランド', 'アイスランド'], exp: 'ただしプロテスタントが多い北アイルランド（アルスター地方）はイギリス領に残りました。' },
+            { id: '1-16', unit: '1', q: '1919年にムッソリーニが結成した、社会主義・共産主義に反対し全体主義を掲げたイタリアの政治団体は？', a: 'ファシスト党', distractors: ['ナチ党', 'スパルタクス団', 'ボルシェヴィキ'], exp: '黒シャツ隊と呼ばれる武装組織を率い、労働運動を暴力で弾圧して勢力を拡大しました。' },
+            { id: '1-17', unit: '1', q: '1922年の「ローマ進軍」を背景に政権を獲得し、一党独裁体制を敷いて20年以上イタリアを支配した独裁者は？', a: 'ムッソリーニ', distractors: ['フランコ', 'ヒトラー', 'ホルティ'], exp: '「ドゥーチェ（統帥）」と呼ばれ、他のファシズム運動の手本となりました。' },
+            { id: '1-18', unit: '1', q: '日本の台湾統治初期において台湾総督府民政長官を務め、衛生環境の改善やインフラ整備、産業発展に努めた人物は？', a: '後藤新平', distractors: ['八田與一', '原敬', '伊藤博文'], exp: '「生物学の原則」に基づく統治を掲げ、旧慣調査や鉄道・港湾整備を推進しました。' },
+            { id: '1-19', unit: '1', q: '1919年3月1日、民族自決の気運に影響を受けて日本の植民地支配下の朝鮮全土に広がった独立運動は？', a: '三・一独立運動', distractors: ['五・四運動', '義和団事件', '甲午農民戦争'], exp: '朝鮮総督府は武力で鎮圧しましたが、この運動を機に統治方針を武断政治から文化政治へと転換しました。' },
+
+            // --- 第2回 (19問) ---
+            { id: '2-1', unit: '2', q: '第一次世界大戦後に独立を回復したポーランドで、1926年のクーデター以降長く実権を握った指導者は？', a: 'ピウスツキ', distractors: ['ホルティ', 'ペトリューラ', 'マサリク'], exp: 'ソ連との戦争（ポーランド・ソビエト戦争）を勝利に導いた英雄としても知られます。' },
+            { id: '2-2', unit: '2', q: '戦後のハンガリーで革命政権を倒して摂政となり、権威主義的な独裁政治を行って後にナチス・ドイツに協力した人物は？', a: 'ホルティ', distractors: ['ピウスツキ', 'フランコ', 'アントネスク'], exp: '旧オーストリア＝ハンガリー帝国の海軍提督出身で、王なき王国の摂政を務めました。' },
+            { id: '2-3', unit: '2', q: '第一次世界大戦後に独立した東欧諸国の多くが農業国で独裁化する中、例外的に工業が盛んで議会制民主主義を維持した国は？', a: 'チェコスロバキア', distractors: ['ポーランド', 'ハンガリー', 'ルーマニア'], exp: 'ボヘミア地方を中心に高い工業力を誇りましたが、のちにズデーテン地方をめぐりドイツに狙われます。' },
+            { id: '2-4', unit: '2', q: 'ロシア革命後、レーニン政権が独立を認めたバルト三国（エストニア・ラトビア・リトアニア）と並ぶ北欧の独立国は？', a: 'フィンランド', distractors: ['スウェーデン', 'ノルウェー', 'デンマーク'], exp: '1917年12月にロシアからの独立を宣言しました。' },
+            { id: '2-5', unit: '2', q: '第一次世界大戦中の1917〜18年にかけて、ウクライナが独立を宣言して成立した国家は？', a: 'ウクライナ国民共和国', distractors: ['ウクライナ・ソビエト共和国', 'ベラルーシ人民共和国', 'クリミア共和国'], exp: 'しかしソビエト・ロシアやポーランドとの戦いに敗れ、のちにソ連の構成共和国に組み込まれました。' },
+            { id: '2-6', unit: '2', q: '独立後のウクライナ国民共和国の指導者として、国家の立ち直りと独立維持を図った政治家・軍人は？', a: 'ペトリューラ', distractors: ['ピウスツキ', 'トロツキー', 'マフノ'], exp: 'ソビエト赤軍と戦いましたが敗北し、亡命先のパリで暗殺されました。' },
+            { id: '2-7', unit: '2', q: 'ロシア内戦を勝ち抜くためにレーニン政権が実施した、農産物の強制徴発や企業の国有化などを伴う非常時経済政策は？', a: '戦時共産主義', distractors: ['ネップ（新経済政策）', '第一次五か年計画', 'ニューディール'], exp: '内戦の勝利には貢献しましたが、農民の反発や深刻な経済荒廃を招きました。' },
+            { id: '2-8', unit: '2', q: '1921年、戦時共産主義による経済危機を打開するためレーニンが導入した、市場取引や小規模私営企業を一部認める政策は？', a: 'ネップ', distractors: ['戦時共産主義', 'コルホーズ', 'ペレストロイカ'], exp: '新経済政策（NEP）の略で、農民に余剰農産物の自由販売を認めたことで生産が回復しました。' },
+            { id: '2-9', unit: '2', q: '1924年のレーニン死後、トロツキーらとの権力闘争に勝利してソ連の独裁者となり、一国社会主義を掲げた指導者は？', a: 'スターリン', distractors: ['フルシチョフ', 'ブレジネフ', 'ブハーリン'], exp: '農業集団化と重工業化を強引に推し進め、反対派を大粛清しました。' },
+            { id: '2-10', unit: '2', q: '1928年からソ連で開始された、ネップを廃止して重工業の急速な発展と農業の集団化を目指した計画経済は？', a: '第一次五か年計画', distractors: ['戦時共産主義', 'ドーズ案', 'ニューディール'], exp: '世界恐慌の影響を受けずにソ連の工業生産力を飛躍的に高めました。' },
+            { id: '2-11', unit: '2', q: '1932〜33年、スターリンによる強引な農業集団化と穀物徴発に伴い、ウクライナなどで数百万人が餓死した大規模飢饉は？', a: 'ホロドモール', distractors: ['大粛清', '血の日曜日事件', 'クロンシュタットの反乱'], exp: 'ウクライナ語で「飢餓による絶滅」を意味し、現在では人為的なジェノサイドとも評価されています。' },
+            { id: '2-12', unit: '2', q: '1923年11月、ルール占領後の混乱に乗じてヒトラー率いるナチ党がドイツ南部のバイエルン州で起こし、鎮圧された反乱は？', a: 'ミュンヘン一揆', distractors: ['カップ一揆', 'スパルタクス団蜂起', '水晶の夜'], exp: '失敗して投獄されたヒトラーは、獄中で『わが闘争』を執筆し、合法的な選挙による政権獲得へと方針を転換しました。' },
+            { id: '2-13', unit: '2', q: '1925年、独仏間の国境の現状維持と相互不可侵を約束し、翌年のドイツの国際連盟加盟につながった条約は？', a: 'ロカルノ条約', distractors: ['ヴェルサイユ条約', 'ラパロ条約', 'ミュンヘン協定'], exp: 'これによりヨーロッパに一時的な協調ムード（「ロカルノの春」）が生まれました。' },
+            { id: '2-14', unit: '2', q: '1929年、ドーズ案に代わって作成された、ドイツの賠償金総額を約358億マルクに減額し59年払いを定めた案は？', a: 'ヤング案', distractors: ['ドーズ案', 'マーシャル＝プラン', 'フーヴァー＝モラトリアム'], exp: 'しかし直後に世界恐慌が発生したため、賠償支払い自体が事実上不可能になりました。' },
+            { id: '2-15', unit: '2', q: '第一次世界大戦の英雄で、1925年にドイツ大統領に就任し、世界恐慌後は議会を軽視して大統領緊急令を乱発した人物は？', a: 'ヒンデンブルク', distractors: ['シュトレーゼマン', 'エーベルト', 'ヒトラー'], exp: '1933年1月にヒトラーを首相に任命し、ナチス政権誕生の道を開きました。' },
+            { id: '2-16', unit: '2', q: '孫文の死後に中国国民党の実権を握り、1927年の上海クーデターで共産党を弾圧して南京国民政府を樹立した人物は？', a: '蒋介石', distractors: ['毛沢東', '汪兆銘', '袁世凱'], exp: '張作霖の爆死後、1928年に北京に入城して中国の全国統一を達成しました。' },
+            { id: '2-17', unit: '2', q: '1926〜28年にかけて、蒋介石率いる国民革命軍が軍閥を打倒して中国統一を達成した軍事行動は？', a: '北伐', distractors: ['長征', '辛亥革命', '五・四運動'], exp: '途中で国共合作が崩壊しましたが、1928年に北京を占領して完了しました。' },
+            { id: '2-18', unit: '2', q: '「非暴力・不服従」の理念を掲げ、イギリスからのインド独立運動を指導して「マハトマ（偉大な魂）」と呼ばれた人物は？', a: 'ガンディー', distractors: ['ネルー', 'ジンナー', 'ティラク'], exp: 'イギリス製品のボイコットや糸車（チャルカ）による綿布の自給などを訴えました。' },
+            { id: '2-19', unit: '2', q: '1930年、イギリスの塩の専売制と重税に抗議するため、ガンディーが約380kmを行進して海辺で自ら塩を作った行動は？', a: '塩の行進', distractors: ['ローラット法反対運動', 'インドを立ち去れ運動', 'セポイの乱'], exp: 'インド全土に不服従運動が広がるきっかけとなりました。' },
+
+            // --- 第3回 (18問) ---
+            { id: '3-1', unit: '3', q: '1918年に立憲政友会総裁として日本初の本格的な政党内閣を組織し、「平民宰相」と呼ばれた首相は？', a: '原敬', distractors: ['加藤高明', '犬養毅', '浜口雄幸'], exp: '爵位を持たない衆議院議員出身の首相として期待されましたが、1921年に東京駅で暗殺されました。' },
+            { id: '3-2', unit: '3', q: '1921〜22年にアメリカの提唱で開催され、海軍軍縮や太平洋・中国問題が話し合われた国際会議は？', a: 'ワシントン会議', distractors: ['ロンドン海軍軍縮会議', 'パリ講和会議', 'ジュネーヴ会議'], exp: '日英同盟の廃棄（四か国条約）や中国の主権尊重（九か国条約）なども決められました。' },
+            { id: '3-3', unit: '3', q: 'ワシントン海軍軍縮条約で定められた、アメリカ・イギリス・日本の主力艦（戦艦など）の保有トン数比率は？', a: '5:5:3', distractors: ['10:10:7', '3:3:2', '5:4:3'], exp: '日本国内の海軍強硬派からは対米英劣勢を強いられたとして不満の声が上がりました。' },
+            { id: '3-4', unit: '3', q: '1923年9月1日に発生し、首都圏に壊滅的な被害と約10万5千人の死者・行方不明者を出して日本経済に大打撃を与えた災害は？', a: '関東大震災', distractors: ['濃尾地震', '阪神・淡路大震災', '昭和三陸地震'], exp: '震災手形の処理問題が、のちに1927年の金融恐慌の引き金となりました。' },
+            { id: '3-5', unit: '3', q: '1927年、片岡直温蔵相の失言をきっかけに預金者が銀行に殺到（取り付け騒ぎ）し、多くの銀行が休業・破綻した経済混乱は？', a: '金融恐慌', distractors: ['昭和恐慌', '世界大恐慌', '戦後恐慌'], exp: '若槻礼次郎内閣が総辞職し、田中義一内閣の高橋是清蔵相によるモラトリアム（支払猶予令）で収束しました。' },
+            { id: '3-6', unit: '3', q: '昭和初期に改造社『現代日本文学全集』などを皮切りに、1冊1円という安価で販売され大ブームとなった全集本は？', a: '円本', distractors: ['文庫本', '赤本', '瓦版'], exp: '出版界の大量生産・大量販売を可能にし、都市大衆の読書習慣を広げました。' },
+            { id: '3-7', unit: '3', q: '1925年（大正14年）に東京放送局（のちのNHK）などによって開始され、娯楽・スポーツ中継・ニュースを届けた新メディアは？', a: 'ラジオ放送', distractors: ['テレビ放送', 'インターネット', '映画館'], exp: '全国ネットワークの形成により、標準語の普及や大衆文化の発展に大きな役割を果たしました。' },
+            { id: '3-8', unit: '3', q: '『善の研究』を著し、西洋哲学と東洋の禅の思想を融合させて「京都学派」の祖となった大正時代の哲学者は？', a: '西田幾多郎', distractors: ['和辻哲郎', '吉野作造', '美濃部達吉'], exp: '「純粋経験」の概念を提唱し、近代日本を代表する独創的な哲学者と評価されています。' },
+            { id: '3-9', unit: '3', q: 'アメリカでロックフェラー医学研究所研究員となり、梅毒スピロヘータの純粋培養や黄熱病の研究を行った日本の細菌学者は？', a: '野口英世', distractors: ['北里柴三郎', '志賀潔', '湯川秀樹'], exp: '黄熱病の研究中に、自身も感染してアフリカのガーナで亡くなりました。' },
+            { id: '3-10', unit: '3', q: '東北帝国大学教授として強力な永久磁石である「KS磁石鋼」を発明し、「鉄の神様」とも呼ばれた日本の物理学者・工学者は？', a: '本多光太郎', distractors: ['長岡半太郎', '鈴木梅太郎', '高峰譲吉'], exp: '日本の金属材料研究を世界最高水準へと引き上げました。' },
+            { id: '3-11', unit: '3', q: '1930〜31年、世界大恐慌の波及と浜口雄幸内閣の金解禁政策が重なり、生糸価格暴落などで日本を襲った深刻な不況は？', a: '昭和恐慌', distractors: ['金融恐慌', '戦後恐慌', 'バブル崩壊'], exp: '特に東北地方の農村では冷害も重なり、娘の身売りや欠食児童が続出する惨状となりました。' },
+            { id: '3-12', unit: '3', q: '大正末期から昭和初期の恐慌期にかけて、農村の生活悪化を背景に小作人が地主に対して小作料の減免などを求めて起こした争議は？', a: '小作争議', distractors: ['労働争議', '米騒動', '百姓一揆'], exp: '農民組合が結成され、各地で激しい対立が起きました。' },
+            { id: '3-13', unit: '3', q: '1932年3月、関東軍が満州事変後に清朝最後の皇帝・溥儀を執政として建国した傀儡国家は？', a: '満州国', distractors: ['中華民国', '汪兆銘政権', '蒙古聯合自治政府'], exp: '「五族協和」を掲げましたが、実権は関東軍が握っており、国際連盟からは承認されませんでした。' },
+            { id: '3-14', unit: '3', q: '満州事変と満州国建国の経緯を現地調査するため、国際連盟がイギリスの貴族を団長として派遣した調査団は？', a: 'リットン調査団', distractors: ['岩倉使節団', 'ハル調査団', 'マッカーサー調査団'], exp: '報告書で日本の自衛権主張を否定し、満州国の不承認と国際管理を勧告しました。' },
+            { id: '3-15', unit: '3', q: '1933年2月の国際連盟総会で、リットン報告書の採択に抗議して日本の連盟脱退を表明した全権代表は？', a: '松岡洋右', distractors: ['幣原喜重郎', '広田弘毅', '近衛文麿'], exp: '議場から退場した様子は「堂々退場」として国内のマスコミで英雄視されました。' },
+            { id: '3-16', unit: '3', q: '1932年5月15日、海軍の青年将校らが首相官邸を襲撃し、「話せばわかる」と言った犬養毅首相を暗殺したテロ事件は？', a: '五・一五事件', distractors: ['二・二六事件', '血盟団事件', '満州事変'], exp: 'この事件により政党内閣の時代が終わり、軍部の発言力が急速に強まりました。' },
+            { id: '3-17', unit: '3', q: '1936年2月26日、陸軍の皇道派青年将校らが約1400名の兵を率いて重臣らを殺害し、永田町一帯を占拠したクーデター未遂事件は？', a: '二・二六事件', distractors: ['五・一五事件', '神兵隊事件', '十月事件'], exp: '昭和天皇の強い意向もあり反乱軍として鎮圧されましたが、以後軍部の政治支配が決定的となりました。' },
+            { id: '3-18', unit: '3', q: '1937年7月の盧溝橋事件をきっかけに始まった日中全面戦争の、当時の日本政府による呼称は？', a: '日華事変', distractors: ['満州事変', '上海事変', '太平洋戦争'], exp: '宣戦布告を行わなかったため「戦争」ではなく「事変」と呼ばれ、泥沼の長期戦へと突入しました。' },
+
+            // --- 第4回 (3問) ---
+            { id: '4-1', unit: '4', q: '台湾において農業用水を供給するための「水利施設（ため池や水路）」を示す漢語は何か？（大規模なものは「大圳」という）', a: '埤圳', distractors: ['都江堰', '坎児井（カレーズ）', '棚田'], exp: '「埤（ひ）」はため池、「圳（しゅん）」は水路を意味し、台湾の農業開発に不可欠な施設でした。' },
+            { id: '4-2', unit: '4', q: '日本人技師・八田與一が設計と建設指揮をとり、1930年に完成させた台湾南部の嘉南平野を潤す大規模水利施設は？', a: '嘉南大圳', distractors: ['桃園大圳', '瑠公圳', '八堡圳'], exp: '不毛の地と呼ばれた嘉南平野を台湾最大の穀倉地帯へと変貌させました。' },
+            { id: '4-3', unit: '4', q: '嘉南大圳の中核施設として八田與一が建設し、当時東洋一の規模を誇った台湾南部のダムは？', a: '烏山頭ダム', distractors: ['黒部ダム', '三峡ダム', 'アスワン＝ハイ＝ダム'], exp: '「珊瑚潭」とも呼ばれ、現在もダムのほとりには八田與一の銅像が建てられ大切にされています。' },
+
+            // --- 第5回 (15問) ---
+            { id: '5-1', unit: '5', q: '1929年10月24日、ニューヨークのウォール街株式市場で株価が大暴落し、世界大恐慌の始まりとなった日は？', a: '暗黒の木曜日', distractors: ['血の日曜日', '長いナイフの夜', '水晶の夜'], exp: 'アメリカの銀行倒産・工場閉鎖が世界中に波及し、未曾有の世界恐慌を引き起こしました。' },
+            { id: '5-2', unit: '5', q: '1933年にアメリカ大統領に就任し、恐慌対策として積極的な国家介入政策を打ち出した民主党の政治家は？', a: 'ローズヴェルト', distractors: ['フーヴァー', 'ウィルソン', 'トルーマン'], exp: 'フランクリン＝ローズヴェルトは炉辺談話で国民に語りかけ、史上唯一の4選を果たしました。' },
+            { id: '5-3', unit: '5', q: 'ローズヴェルト大統領が実施した、TVA（テネシー川流域開発公社）などの大規模公共事業や農業調整法からなる恐慌対策は？', a: 'ニューディール', distractors: ['ネップ', 'ブロック経済', 'マーシャル＝プラン'], exp: '従来の自由放任主義を改め、政府が雇用創出や景気回復に直接乗り出す修正資本主義の政策です。' },
+            { id: '5-4', unit: '5', q: '1933年3月にドイツで成立し、国会（議会）の承認なしにヒトラー内閣が法律を制定できるようにした独裁立法は？', a: '全権委任法', distractors: ['ニュルンベルク法', '治安維持法', '国家総動員法'], exp: '正式名称は「民族および国家の苦難を除去するための法律」で、これによりヴァイマール憲法は事実上停止しました。' },
+            { id: '5-5', unit: '5', q: '1933年1月にドイツ首相に就任し、翌年のヒンデンブルク大統領死後に首相と大統領を兼ねて「総統（フューラー）」となった人物は？', a: 'ヒトラー', distractors: ['ムッソリーニ', 'ゲッベルス', 'ゲーリング'], exp: '反ユダヤ主義とヴェルサイユ条約破棄を掲げ、ドイツを第二次世界大戦へと導きました。' },
+            { id: '5-6', unit: '5', q: '1935年10月、ムッソリーニ率いるイタリアが侵略し、翌年併合を宣言したアフリカの独立国は？', a: 'エチオピア', distractors: ['リビア', 'エジプト', 'モロッコ'], exp: '国際連盟はイタリアに経済制裁を科しましたが効果が薄く、イタリアはのちに連盟を脱退しました。' },
+            { id: '5-7', unit: '5', q: '1936年、スペイン内戦への介入や国際連盟からの孤立を背景に接近した、ドイツとイタリアの提携関係を何というか？', a: 'ベルリン＝ローマ枢軸', distractors: ['日独伊三国同盟', '日独防共協定', '鋼鉄条約'], exp: '世界の中心軸（枢軸）になるという意味を込めてムッソリーニが命名しました。' },
+            { id: '5-8', unit: '5', q: '1936年7月にスペイン領モロッコで人民戦線政府に対して反乱を起こし、独伊の支援を得て勝利しスペインの独裁者となった軍人は？', a: 'フランコ', distractors: ['ムッソリーニ', 'サラザール', 'ペタン'], exp: '1939年に内戦に勝利してから1975年に死去するまで長期独裁政権を維持しました。' },
+            { id: '5-9', unit: '5', q: 'スペイン内戦に共和国側の義勇兵（国際旅団）として参加し、その実体験をもとにルポルタージュ『カタロニア讃歌』を著した英国作家は？', a: 'オーウェル', distractors: ['ヘミングウェー', 'ピカソ', 'キャパ'], exp: 'ジョージ＝オーウェルはのちに全体主義を批判する名作『1984年』も執筆しました。' },
+            { id: '5-10', unit: '5', q: '1937年、ドイツ空軍コンドル軍団によるスペイン北部の町への無差別爆撃を知り、反戦の大作『ゲルニカ』を描いたスペイン出身画家は？', a: 'ピカソ', distractors: ['ダリ', 'ミロ', 'ゴヤ'], exp: 'パリ万国博覧会のスペイン館で公開され、戦争の悲惨さを世界に訴えました。' },
+            { id: '5-11', unit: '5', q: '1936年3月、ヒトラーがヴェルサイユ条約とロカルノ条約を一方的に破棄してドイツ軍を進駐させた、仏独国境付近の非武装地帯は？', a: 'ラインラント', distractors: ['ズデーテン地方', 'ザール地方', 'アルザス＝ロレーヌ'], exp: '英仏が軍事行動を起こさなかったため、ヒトラーは自信を深めてさらなる領土拡大へ進みました。' },
+            { id: '5-12', unit: '5', q: '1938年3月、ヒトラーの故郷であり、ドイツ軍の進駐と国民投票を経てドイツに併合（アンシュルス）された隣国は？', a: 'オーストリア', distractors: ['チェコスロバキア', 'ポーランド', 'ハンガリー'], exp: '大ドイツ主義の実現として、ヴェルサイユ条約で禁じられていた合邦を強行しました。' },
+            { id: '5-13', unit: '5', q: '第二次世界大戦直前、戦争回避を優先してドイツの要求に譲歩を重ねる「宥和政策」をとった当時のイギリス首相は？', a: 'チェンバレン', distractors: ['チャーチル', 'ロイド＝ジョージ', 'イーデン'], exp: 'ミュンヘン協定締結後に帰国して「我々の時代の平和」と演説しましたが、翌年大戦が勃発し辞任に追い込まれました。' },
+            { id: '5-14', unit: '5', q: '1938年9月、英・仏・独・伊の4か国首脳が集まり、チェコスロバキアのズデーテン地方のドイツ割譲を認めた協定は？', a: 'ミュンヘン協定', distractors: ['ロカルノ条約', '独ソ不可侵条約', 'ヴェルサイユ条約'], exp: '宥和政策の頂点とされますが、翌1939年3月にはドイツがチェコスロバキア全体を解体・占領しました。' },
+            { id: '5-15', unit: '5', q: 'ベルリン＝ローマ枢軸に日本が加わり、1940年の軍事同盟締結へと発展した日・独・伊3か国の全体主義陣営の枠組みを何というか？', a: '三国枢軸', distractors: ['連合国', '三国協商', '三国干渉'], exp: '英米仏ソなどの「連合国」と対峙し、第二次世界大戦の枢軸国側を形成しました。' },
+
+            // --- 第6回 (11問) ---
+            { id: '6-1', unit: '6', q: '日中戦争中の1940年、蒋介石の重慶国民政府に対抗して日本が南京を首都として樹立させた傀儡政権の首班は？', a: '汪兆銘', distractors: ['溥儀', '張学良', '袁世凱'], exp: 'かつて孫文の側近でしたが、日本との和平を模索して重慶を脱出し南京政府を樹立しました。' },
+            { id: '6-2', unit: '6', q: '1939年11月、国境変更の要求を拒否したフィンランドにソ連が侵攻して始まり、フィンランド軍が善戦した戦争は？', a: '冬戦争', distractors: ['継続戦争', '独ソ戦', 'クリミア戦争'], exp: 'この侵略行為により、ソ連は国際連盟から除名されました。' },
+            { id: '6-3', unit: '6', q: '1940年5〜6月、ドイツ軍の電撃戦によって追い詰められた英仏連合軍約34〜40万人が、民間船も動員して海路イギリス本土へ脱出した地は？', a: 'ダンケルク', distractors: ['ノルマンディー', 'カレー', 'シェルブール'], exp: '「ダンケルクの奇跡」と呼ばれ、救出された兵士たちが後の反攻の核となりました。' },
+            { id: '6-4', unit: '6', q: '1940年6月のフランス降伏後、第一次世界大戦の英雄ペタン元帥を国家元首としてフランス中南部に成立した対独協力政権は？', a: 'ヴィシー政府', distractors: ['自由フランス政府', 'ヴァイマール共和国', 'パリ＝コミューン'], exp: '温泉保養地ヴィシーに首都を置き、北部のドイツ軍占領地帯以外の統治を行いました。' },
+            { id: '6-5', unit: '6', q: 'フランス降伏後もロンドンへ亡命して「自由フランス」を組織し、ラジオ放送で徹底抗戦を呼びかけ抵抗を続けた人物は？', a: 'ド＝ゴール', distractors: ['ペタン', 'クレマンソー', 'ブリアン'], exp: '戦後はフランス第五共和政の初代大統領を務めました。' },
+            { id: '6-6', unit: '6', q: '1940年5月にチェンバレンに代わってイギリス首相に就任し、「血と労苦と涙と汗」を訴えてバトル＝オブ＝ブリテンを指導した人物は？', a: 'チャーチル', distractors: ['チェンバレン', 'アトリー', 'ロイド＝ジョージ'], exp: 'アメリカのローズヴェルトと大西洋憲章を発表するなど、連合国の勝利に大きく貢献しました。' },
+            { id: '6-7', unit: '6', q: '「砂漠の狐」と呼ばれたドイツのロンメル将軍とイギリス軍が激突し、のちに米英陸軍が上陸して枢軸国を撃破した戦線は？', a: '北アフリカ', distractors: ['東部戦線', '西部戦線', '太平洋戦線'], exp: '1942年のエル＝アラメインの戦いで英軍が勝利し、1943年に北アフリカの枢軸軍は降伏しました。' },
+            { id: '6-8', unit: '6', q: '1941年10月に陸軍大臣から内閣総理大臣に就任し、同年12月の真珠湾攻撃による太平洋戦争開戦を指導した日本の首相は？', a: '東条英機', distractors: ['近衛文麿', '山本五十六', '鈴木貫太郎'], exp: 'サイパン島陥落後の1944年7月に総辞職し、戦後の東京裁判でA級戦犯として処刑されました。' },
+            { id: '6-9', unit: '6', q: '1942年夏〜1943年2月にかけて行われ、ドイツ第6軍が包囲降伏して独ソ戦（さらには第二次世界大戦全体）の転換点となった攻防戦の地は？', a: 'スターリングラード', distractors: ['レニングラード', 'モスクワ', 'クルスク'], exp: 'この敗北以降、ドイツ軍は東部戦線で守勢に回り、ソ連軍の西進が始まりました。' },
+            { id: '6-10', unit: '6', q: '1944年6月6日、アイゼンハワー最高司令官のもとで米英を中心とする連合軍が「史上最大の作戦」として行ったフランス北部への上陸作戦の地は？', a: 'ノルマンディー', distractors: ['ダンケルク', 'シチリア島', 'カレー'], exp: '西部戦線が本格的に再開され、同年8月にはパリが解放されました。' },
+            { id: '6-11', unit: '6', q: '1945年7月26日、米・英・中の首脳の名で発表され（のちにソ連も参加）、日本に無条件降伏を要求した宣言は？', a: 'ポツダム宣言', distractors: ['カイロ宣言', '大西洋憲章', 'ヤルタ協定'], exp: '日本が当初これを黙殺したため、原爆投下とソ連参戦を経て、8月14日に受諾が決定されました。' }
+        ];
+
+        // =========================================================================
+        // 2. アプリケーション状態管理 & localStorage
+        // =========================================================================
+        const STORAGE_KEY = 'rekishi_b_quiz_progress_v1';
+
+        let userProgress = {
+            mastered: [], // 正解・習得済みの問題ID配列
+            mistakes: []  // 間違えた（要復習の）問題ID配列
+        };
+
+        let appState = {
+            mode: '4choice',       // '4choice' | 'flashcard'
+            questionLimit: 10,     // 10 | 20 | 999
+            currentUnitId: 'all',  // 'all' | '1'..'6' | 'mistakes'
+            quizQueue: [],         // 現在のセッションの問題オブジェクト配列
+            currentIndex: 0,       // 現在の問題インデックス
+            score: 0,              // 正解数
+            combo: 0,              // 現在の連続正解数
+            maxCombo: 0,           // 最大連続正解数
+            answered: false,       // 現在の問題に回答済みか
+            sessionResults: []     // { question, isCorrect, userAnswer } の配列
+        };
+
+        // 初期化処理
+        function initApp() {
+            loadProgress();
+            renderHomeDashboard();
+            renderUnitList();
+            updateTotalBadge();
+        }
+
+        function loadProgress() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    userProgress.mastered = Array.isArray(parsed.mastered) ? parsed.mastered : [];
+                    userProgress.mistakes = Array.isArray(parsed.mistakes) ? parsed.mistakes : [];
+                }
+            } catch (e) {
+                console.error('Failed to load progress:', e);
+            }
+        }
+
+        function saveProgress() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(userProgress));
+            } catch (e) {
+                console.error('Failed to save progress:', e);
+            }
+        }
+
+        function recordAnswerResult(questionId, isCorrect) {
+            if (isCorrect) {
+                if (!userProgress.mastered.includes(questionId)) {
+                    userProgress.mastered.push(questionId);
+                }
+                // 正解したら苦手リストから削除
+                userProgress.mistakes = userProgress.mistakes.filter(id => id !== questionId);
+            } else {
+                if (!userProgress.mistakes.includes(questionId)) {
+                    userProgress.mistakes.push(questionId);
+                }
+            }
+            saveProgress();
+        }
+
+        // =========================================================================
+        // 3. ホーム画面 UI制御
+        // =========================================================================
+        function updateTotalBadge() {
+            document.getElementById('total-count-badge').textContent = `全${QUESTIONS.length}問`;
+        }
+
+        function renderHomeDashboard() {
+            const total = QUESTIONS.length;
+            const masteredCount = userProgress.mastered.length;
+            const mistakeCount = userProgress.mistakes.length;
+            const rate = total > 0 ? Math.round((masteredCount / total) * 100) : 0;
+
+            document.getElementById('stat-mastered').textContent = masteredCount;
+            document.getElementById('stat-mistakes').textContent = mistakeCount;
+            document.getElementById('stat-rate').textContent = `${rate}%`;
+
+            const reviewBtn = document.getElementById('btn-review-mistakes');
+            const mistakeSub = document.getElementById('mistake-subtext');
+            if (mistakeCount > 0) {
+                reviewBtn.disabled = false;
+                mistakeSub.textContent = `現在 ${mistakeCount} 問の要復習問題があります`;
+            } else {
+                reviewBtn.disabled = true;
+                mistakeSub.textContent = '現在 間違えた問題はありません ✨';
+            }
+        }
+
+        function selectMode(mode) {
+            appState.mode = mode;
+            const btn4 = document.getElementById('mode-btn-4choice');
+            const btnFlash = document.getElementById('mode-btn-flashcard');
+            const chk4 = document.getElementById('check-4choice');
+            const chkFlash = document.getElementById('check-flashcard');
+
+            if (mode === '4choice') {
+                btn4.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition-all btn-press relative';
+                btn4.querySelector('span').className = 'w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-black';
+                chk4.classList.remove('hidden');
+
+                btnFlash.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition-all btn-press relative';
+                btnFlash.querySelector('span').className = 'w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-black';
+                chkFlash.classList.add('hidden');
+            } else {
+                btnFlash.className = 'p-3 rounded-2xl border-2 border-indigo-600 bg-indigo-50/70 text-left transition-all btn-press relative';
+                btnFlash.querySelector('span').className = 'w-7 h-7 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs font-black';
+                chkFlash.classList.remove('hidden');
+
+                btn4.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-left transition-all btn-press relative';
+                btn4.querySelector('span').className = 'w-7 h-7 rounded-lg bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-black';
+                chk4.classList.add('hidden');
+            }
+        }
+
+        function setQuestionLimit(limit) {
+            appState.questionLimit = limit;
+            const ids = ['limit-10', 'limit-20', 'limit-all'];
+            const vals = [10, 20, 999];
+            ids.forEach((id, idx) => {
+                const el = document.getElementById(id);
+                if (vals[idx] === limit) {
+                    el.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm btn-press';
+                } else {
+                    el.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 btn-press';
+                }
+            });
+        }
+
+        function renderUnitList() {
+            const container = document.getElementById('unit-list');
+            container.innerHTML = '';
+
+            UNITS.forEach(unit => {
+                const unitQuestions = unit.id === 'all'
+                    ? QUESTIONS
+                    : QUESTIONS.filter(q => q.unit === unit.id);
+                const masteredInUnit = unitQuestions.filter(q => userProgress.mastered.includes(q.id)).length;
+                const totalInUnit = unitQuestions.length;
+                const pct = totalInUnit > 0 ? Math.round((masteredInUnit / totalInUnit) * 100) : 0;
+
+                const card = document.createElement('button');
+                card.onclick = () => startQuiz(unit.id);
+                card.className = 'w-full bg-white hover:bg-slate-50/90 p-3.5 rounded-2xl border border-slate-200/90 shadow-xs text-left btn-press flex items-center justify-between gap-3 transition-colors';
+                card.innerHTML = `
+                    <div class="flex items-start gap-3 flex-1 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-gradient-to-br ${unit.color} text-white font-extrabold text-xs flex items-center justify-center shrink-0 shadow-xs">
+                            ${unit.badge}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-sm font-extrabold text-slate-900 truncate">${unit.title}</h3>
+                            </div>
+                            <p class="text-[11px] text-slate-500 truncate mt-0.5">${unit.subtitle}</p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <div class="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500 rounded-full" style="width: ${pct}%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-slate-500 shrink-0">${masteredInUnit}/${totalInUnit}問</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-7 h-7 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // =========================================================================
+        // 4. クイズロジック（出題・判定・進行）
+        // =========================================================================
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function startQuiz(unitId) {
+            appState.currentUnitId = unitId;
+            let pool = [];
+
+            if (unitId === 'all') {
+                pool = [...QUESTIONS];
+            } else if (unitId === 'mistakes') {
+                pool = QUESTIONS.filter(q => userProgress.mistakes.includes(q.id));
+            } else {
+                pool = QUESTIONS.filter(q => q.unit === unitId);
+            }
+
+            if (pool.length === 0) return;
+
+            const shuffled = shuffleArray(pool);
+            appState.quizQueue = shuffled.slice(0, appState.questionLimit);
+            appState.currentIndex = 0;
+            appState.score = 0;
+            appState.combo = 0;
+            appState.maxCombo = 0;
+            appState.sessionResults = [];
+
+            switchScreen('screen-quiz');
+            document.getElementById('home-btn').classList.remove('hidden');
+            renderCurrentQuestion();
+        }
+
+        function retryCurrentUnit() {
+            startQuiz(appState.currentUnitId);
+        }
+
+        function renderCurrentQuestion() {
+            const qObj = appState.quizQueue[appState.currentIndex];
+            const total = appState.quizQueue.length;
+            const currentNum = appState.currentIndex + 1;
+
+            appState.answered = false;
+
+            // ヘッダー・進捗更新
+            document.getElementById('quiz-unit-badge').textContent = `第${qObj.unit}回`;
+            document.getElementById('quiz-progress-text').textContent = `${currentNum} / ${total}`;
+            document.getElementById('quiz-progress-bar').style.width = `${(currentNum / total) * 100}%`;
+
+            // コンボ表示
+            const comboBadge = document.getElementById('combo-badge');
+            if (appState.combo >= 2) {
+                comboBadge.textContent = `🔥 ${appState.combo}連続!`;
+                comboBadge.classList.remove('hidden');
+            } else {
+                comboBadge.classList.add('hidden');
+            }
+
+            // 習得タグ
+            const statusTag = document.getElementById('question-status-tag');
+            if (userProgress.mastered.includes(qObj.id)) {
+                statusTag.textContent = '✓ 習得済み';
+                statusTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-700';
+            } else if (userProgress.mistakes.includes(qObj.id)) {
+                statusTag.textContent = '🔥 要復習';
+                statusTag.className = 'text-[11px] font-bold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700';
+            } else {
+                statusTag.textContent = '未習得';
+                statusTag.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500';
+            }
+
+            // 問題文
+            const qCard = document.getElementById('question-card');
+            qCard.classList.remove('animate-shake');
+            document.getElementById('question-text').textContent = qObj.q;
+
+            // 解説・次へボタンをリセット
+            document.getElementById('feedback-panel').classList.add('hidden');
+            document.getElementById('next-btn-container').classList.add('hidden');
+            document.getElementById('next-btn-label').textContent = currentNum === total ? '結果を見る' : '次の問題へ';
+
+            // モード別の描画
+            if (appState.mode === '4choice') {
+                document.getElementById('area-4choice').classList.remove('hidden');
+                document.getElementById('area-flashcard').classList.add('hidden');
+                render4Choices(qObj);
+            } else {
+                document.getElementById('area-4choice').classList.add('hidden');
+                document.getElementById('area-flashcard').classList.remove('hidden');
+                setupFlashcard(qObj);
+            }
+        }
+
+        // --- A. 4択モード描画＆回答処理 ---
+        function render4Choices(qObj) {
+            const container = document.getElementById('area-4choice');
+            container.innerHTML = '';
+
+            // 正解 + 誤答3つをシャッフル
+            const choices = shuffleArray([qObj.a, ...qObj.distractors]);
+            const labels = ['A', 'B', 'C', 'D'];
+
+            choices.forEach((choiceText, idx) => {
+                const btn = document.createElement('button');
+                btn.dataset.choice = choiceText;
+                btn.onclick = () => handle4ChoiceSelect(btn, choiceText, qObj);
+                btn.className = 'choice-btn w-full p-3.5 rounded-2xl bg-white hover:bg-indigo-50/50 border-2 border-slate-200 text-left font-bold text-slate-800 text-[15px] btn-press flex items-center gap-3 shadow-xs';
+                btn.innerHTML = `
+                    <span class="choice-label w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs font-extrabold flex items-center justify-center shrink-0">${labels[idx]}</span>
+                    <span class="flex-1 leading-snug">${choiceText}</span>
+                `;
+                container.appendChild(btn);
+            });
+        }
+
+        function handle4ChoiceSelect(selectedBtn, selectedText, qObj) {
+            if (appState.answered) return;
+            appState.answered = true;
+
+            const isCorrect = selectedText === qObj.a;
+            const allBtns = document.querySelectorAll('.choice-btn');
+
+            allBtns.forEach(btn => {
+                btn.disabled = true;
+                const text = btn.dataset.choice;
+                const labelEl = btn.querySelector('.choice-label');
+
+                if (text === qObj.a) {
+                    btn.className = 'choice-btn w-full p-3.5 rounded-2xl bg-emerald-50 border-2 border-emerald-500 text-left font-extrabold text-emerald-950 text-[15px] flex items-center gap-3';
+                    labelEl.className = 'choice-label w-7 h-7 rounded-lg bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0';
+                    labelEl.textContent = '✓';
+                } else if (btn === selectedBtn && !isCorrect) {
+                    btn.className = 'choice-btn w-full p-3.5 rounded-2xl bg-rose-50 border-2 border-rose-500 text-left font-bold text-rose-950 text-[15px] flex items-center gap-3';
+                    labelEl.className = 'choice-label w-7 h-7 rounded-lg bg-rose-500 text-white text-xs font-extrabold flex items-center justify-center shrink-0';
+                    labelEl.textContent = '✕';
+                } else {
+                    btn.className = 'choice-btn w-full p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200/60 text-left font-medium text-slate-400 text-[15px] flex items-center gap-3 opacity-60';
+                }
+            });
+
+            if (!isCorrect) {
+                document.getElementById('question-card').classList.add('animate-shake');
+            }
+
+            finalizeQuestionAnswer(qObj, isCorrect, selectedText);
+        }
+
+        // --- B. 一問一答（暗記カード）モード処理 ---
+        function setupFlashcard(qObj) {
+            document.getElementById('flashcard-answer-box').classList.add('hidden');
+            document.getElementById('flashcard-answer-text').textContent = qObj.a;
+            document.getElementById('btn-reveal-answer').classList.remove('hidden');
+            document.getElementById('flashcard-judge-buttons').classList.add('hidden');
+        }
+
+        function revealFlashcardAnswer() {
+            document.getElementById('flashcard-answer-box').classList.remove('hidden');
+            document.getElementById('btn-reveal-answer').classList.add('hidden');
+            document.getElementById('flashcard-judge-buttons').classList.remove('hidden');
+        }
+
+        function judgeFlashcard(isMastered) {
+            if (appState.answered) return;
+            appState.answered = true;
+            document.getElementById('flashcard-judge-buttons').classList.add('hidden');
+            finalizeQuestionAnswer(
+                appState.quizQueue[appState.currentIndex],
+                isMastered,
+                isMastered ? '覚えた' : 'まだ曖昧'
+            );
+        }
+
+        // --- 共通回答確定・解説表示 ---
+        function finalizeQuestionAnswer(qObj, isCorrect, userAnswer) {
+            if (isCorrect) {
+                appState.score++;
+                appState.combo++;
+                if (appState.combo > appState.maxCombo) {
+                    appState.maxCombo = appState.combo;
+                }
+            } else {
+                appState.combo = 0;
+            }
+
+            recordAnswerResult(qObj.id, isCorrect);
+            appState.sessionResults.push({
+                question: qObj,
+                isCorrect: isCorrect,
+                userAnswer: userAnswer
+            });
+
+            // フィードバックパネル表示
+            const panel = document.getElementById('feedback-panel');
+            const icon = document.getElementById('feedback-icon');
+            const title = document.getElementById('feedback-title');
+            const exp = document.getElementById('feedback-explanation');
+
+            if (isCorrect) {
+                panel.className = 'mt-4 rounded-2xl p-4 border border-emerald-200 bg-emerald-50/90 animate-pop';
+                icon.textContent = '⭕';
+                title.textContent = appState.mode === '4choice' ? '正解！' : '習得済みに記録しました！';
+                title.className = 'font-extrabold text-base text-emerald-800';
+            } else {
+                panel.className = 'mt-4 rounded-2xl p-4 border border-rose-200 bg-rose-50/90 animate-pop';
+                icon.textContent = '❌';
+                title.textContent = `正解は「${qObj.a}」`;
+                title.className = 'font-extrabold text-base text-rose-800';
+            }
+
+            exp.textContent = qObj.exp;
+            panel.classList.remove('hidden');
+            document.getElementById('next-btn-container').classList.remove('hidden');
+
+            // スマホ画面で解説と次へボタンが見えるように自動スクロール
+            setTimeout(() => {
+                document.getElementById('next-btn-container').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function nextQuestion() {
+            if (appState.currentIndex + 1 < appState.quizQueue.length) {
+                appState.currentIndex++;
+                renderCurrentQuestion();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else {
+                showResultScreen();
+            }
+        }
+
+        // =========================================================================
+        // 5. リザルト画面 & 画面遷移
+        // =========================================================================
+        function showResultScreen() {
+            switchScreen('screen-result');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+
+            const total = appState.quizQueue.length;
+            const score = appState.score;
+            const accuracy = Math.round((score / total) * 100);
+
+            document.getElementById('result-score').textContent = score;
+            document.getElementById('result-total').textContent = total;
+            document.getElementById('result-accuracy').textContent = `${accuracy}%`;
+            document.getElementById('result-max-combo').textContent = appState.maxCombo;
+
+            const emojiEl = document.getElementById('result-emoji');
+            const titleEl = document.getElementById('result-title');
+            if (accuracy === 100) {
+                emojiEl.textContent = '🏆';
+                titleEl.textContent = 'パーフェクト達成！素晴らしい！';
+            } else if (accuracy >= 80) {
+                emojiEl.textContent = '🎉';
+                titleEl.textContent = '高得点！その調子です！';
+            } else if (accuracy >= 50) {
+                emojiEl.textContent = '👍';
+                titleEl.textContent = 'ナイスチャレンジ！';
+            } else {
+                emojiEl.textContent = '📚';
+                titleEl.textContent = '苦手克服モードで復習しよう！';
+            }
+
+            // 振り返りリスト描画
+            const reviewList = document.getElementById('result-review-list');
+            reviewList.innerHTML = '';
+
+            appState.sessionResults.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = `p-3.5 rounded-2xl bg-white border ${item.isCorrect ? 'border-slate-200' : 'border-rose-200 bg-rose-50/30'} shadow-xs`;
+                div.innerHTML = `
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <span class="text-[11px] font-bold text-slate-400">Q${idx + 1}（第${item.question.unit}回）</span>
+                        <span class="text-xs font-extrabold ${item.isCorrect ? 'text-emerald-600' : 'text-rose-600'}">
+                            ${item.isCorrect ? '⭕ 正解' : '❌ 不正解'}
+                        </span>
+                    </div>
+                    <p class="text-xs font-bold text-slate-800 leading-relaxed mb-2">${item.question.q}</p>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-900 font-extrabold">答え：${item.question.a}</span>
+                        ${!item.isCorrect && appState.mode === '4choice' ? `<span class="text-[11px] text-rose-600 font-medium">あなたの回答：${item.userAnswer}</span>` : ''}
+                    </div>
+                `;
+                reviewList.appendChild(div);
+            });
+        }
+
+        function switchScreen(screenId) {
+            ['screen-home', 'screen-quiz', 'screen-result'].forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function goHome() {
+            renderHomeDashboard();
+            renderUnitList();
+            switchScreen('screen-home');
+            document.getElementById('home-btn').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // カスタムモーダル（学習履歴リセット用）
+        function confirmResetProgress() {
+            document.getElementById('modal-title').textContent = '学習履歴のリセット';
+            document.getElementById('modal-message').textContent = 'これまでの習得済みデータと苦手リストをすべて初期化しますか？';
+            const confirmBtn = document.getElementById('modal-confirm-btn');
+            confirmBtn.onclick = () => {
+                userProgress = { mastered: [], mistakes: [] };
+                saveProgress();
+                renderHomeDashboard();
+                renderUnitList();
+                closeModal();
+            };
+            document.getElementById('custom-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // 起動
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
