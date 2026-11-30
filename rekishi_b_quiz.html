@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="歴史Bクイズ" />
+  <title>歴史B マスタークイズ（全80問／重複除き77問）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", Meiryo, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .tap-card:active {
+      transform: scale(0.985);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col items-center">
+  <div id="app" class="w-full max-w-md min-h-screen bg-white shadow-xl flex flex-col justify-between relative">
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-20 bg-brand-700 text-white px-4 py-3 shadow-md">
+      <div class="flex items-center justify-between">
+        <button id="homeBtn" type="button" class="flex items-center gap-2 text-left focus:outline-none">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-brand-900/60 text-sm font-bold">歴B</span>
+          <div>
+            <h1 class="text-sm font-bold leading-tight">歴史B マスタークイズ</h1>
+            <p class="text-[11px] text-indigo-200 leading-tight">全80問（重複除き77問）・第1〜6回対応</p>
+          </div>
+        </button>
+        <div id="headerCombo" class="hidden items-center gap-1 bg-amber-400 text-slate-900 text-xs font-extrabold px-2.5 py-1 rounded-full shadow-sm">
+          <span>🔥</span><span id="comboCount">0</span><span>連続</span>
+        </div>
+      </div>
+      <!-- 進捗バー（クイズ中のみ表示） -->
+      <div id="progressContainer" class="hidden mt-2.5">
+        <div class="flex justify-between text-[11px] text-indigo-100 mb-1">
+          <span id="progressText">第 1 / 10 問</span>
+          <span id="scoreText">正解: 0</span>
+        </div>
+        <div class="w-full h-2 bg-brand-900/70 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main id="mainContent" class="flex-1 p-4 overflow-y-auto"></main>
+
+    <!-- フッター -->
+    <footer class="bg-slate-50 border-t border-slate-200 px-4 py-2.5 text-center text-[11px] text-slate-500">
+      <span>進捗は端末のブラウザ（localStorage）に自動保存されます</span>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rekishi_b_quiz_progress_v1';
+
+    // 確定済み解答マスターデータ（全80問・重複除き77問）
+    // 第4回は本文の () 空欄が存在しないため除外済み
+    const MASTER_QUESTIONS = [
+      // 第1回（令和8年歴史B第1回）：計19個（重複除き16個）
+      { id: 'r1-01', session: 1, label: '第1回 ①', slideNote: '①', answer: 'スパルタクス団', duplicateGroup: null, hint: '第一次世界大戦末期〜ドイツ革命期の急進的左派組織' },
+      { id: 'r1-02', session: 1, label: '第1回 ②', slideNote: '②', answer: 'ヴェルサイユ条約', duplicateGroup: null, hint: '1919年調印、ドイツに巨額の賠償金や軍備制限を課した講和条約' },
+      { id: 'r1-03', session: 1, label: '第1回 ③', slideNote: '③', answer: '民族自決', duplicateGroup: null, hint: '各民族が自らの政治的運命を自ら決定する原則（ウィルソン十四か条など）' },
+      { id: 'r1-04', session: 1, label: '第1回 ④', slideNote: '④', answer: 'ウィルソン', duplicateGroup: null, hint: 'アメリカ第28代大統領、「十四か条の平和原則」を提唱' },
+      { id: 'r1-05', session: 1, label: '第1回 ⑤', slideNote: '⑤', answer: 'クレマンソー', duplicateGroup: null, hint: 'パリ講和会議におけるフランス首相、対独強硬姿勢をとった' },
+      { id: 'r1-06', session: 1, label: '第1回 ⑥', slideNote: '⑥', answer: 'ロイド＝ジョージ', duplicateGroup: null, hint: 'パリ講和会議におけるイギリス首相' },
+      { id: 'r1-07', session: 1, label: '第1回 ⑦', slideNote: '⑦', answer: 'カップ一揆', duplicateGroup: null, hint: '1920年、ドイツで右派・軍部が起こしたクーデタ未遂事件' },
+      { id: 'r1-08', session: 1, label: '第1回 ⑧', slideNote: '⑧', answer: '国際連盟', duplicateGroup: null, hint: '1920年発足、本部をジュネーヴに置いた国際平和機構' },
+      { id: 'r1-09', session: 1, label: '第1回 ⑨', slideNote: '⑨', answer: 'ヴァイマール共和国', duplicateGroup: null, hint: '第一次大戦後のドイツ共和政（1919〜1933年）' },
+      { id: 'r1-10', session: 1, label: '第1回 ⑩', slideNote: '⑩', answer: 'ルール占領', duplicateGroup: null, hint: '1923年、ドイツの賠償不履行を理由にフランス・ベルギー軍が炭田地帯へ出兵' },
+      { id: 'r1-11', session: 1, label: '第1回 ⑪', slideNote: '⑪', answer: 'ハイパーインフレーション', duplicateGroup: null, hint: '1923年頃のドイツでマルク紙幣が暴落した超急激な物価上昇' },
+      { id: 'r1-12', session: 1, label: '第1回 ⑫', slideNote: 'スライド表記「13」「⑪」', answer: 'シュトレーゼマン', duplicateGroup: null, hint: 'ドイツの外相・首相、協調外交と通貨安定を推進しロカルノ条約にも関与' },
+      { id: 'r1-13', session: 1, label: '第1回 ⑬', slideNote: 'スライド表記「⑫」', answer: 'ブリアン', duplicateGroup: null, hint: 'フランスの政治家・外相、対独融和・国際協調外交を推進' },
+      { id: 'r1-14', session: 1, label: '第1回 ⑭', slideNote: '⑭', answer: 'ドーズ案', duplicateGroup: null, hint: '1924年のドイツ賠償支払い計画（アメリカの資本流入を伴う）' },
+      { id: 'r1-15', session: 1, label: '第1回 ⑮', slideNote: '⑮', answer: 'アイルランド', duplicateGroup: null, hint: '1921年の英愛条約を経て自由国として自治権を獲得した地域' },
+      { id: 'r1-16', session: 1, label: '第1回 番号消え空欄A', slideNote: '番号消え空欄A（別スライドで再出現あり）', answer: 'ファシスト党', duplicateGroup: 'fascist-party', hint: 'イタリアで結成された極右・全体主義政党' },
+      { id: 'r1-17', session: 1, label: '第1回 番号消え空欄B', slideNote: '番号消え空欄B（別スライドで再出現あり）', answer: 'ムッソリーニ', duplicateGroup: 'mussolini', hint: '「ドゥーチェ（統領）」と呼ばれたイタリアの独裁者' },
+      { id: 'r1-18', session: 1, label: '第1回 番号消え空欄C', slideNote: '番号消え空欄C', answer: '後藤新平', duplicateGroup: null, hint: '台湾総督府民政長官、南満州鉄道初代総裁、東京市長・帝都復興院総裁などを歴任' },
+      { id: 'r1-19', session: 1, label: '第1回 ⑲', slideNote: '⑲', answer: '三・一独立運動', duplicateGroup: null, hint: '1919年、朝鮮で日本植民地支配に反対して起きた独立運動' },
+
+      // 第2回（令和8年歴史B第2回）：計19個
+      { id: 'r2-01', session: 2, label: '第2回 ①', slideNote: '①', answer: 'ピウスツキ', duplicateGroup: null, hint: '第一次大戦後のポーランド独立・指導者として知られる人物' },
+      { id: 'r2-02', session: 2, label: '第2回 ②', slideNote: '②', answer: 'ホルティ', duplicateGroup: null, hint: '第一次大戦後のハンガリー王国摂政・指導者' },
+      { id: 'r2-03', session: 2, label: '第2回 ③', slideNote: '③', answer: 'チェコスロバキア', duplicateGroup: null, hint: 'オーストリア＝ハンガリー帝国の解体に伴い成立した中欧の新興国' },
+      { id: 'r2-04', session: 2, label: '第2回 ④', slideNote: '④', answer: 'フィンランド', duplicateGroup: null, hint: 'ロシア革命・第一次大戦期に独立を達成した北欧の国' },
+      { id: 'r2-05', session: 2, label: '第2回 ⑤', slideNote: '⑤', answer: 'ウクライナ国民共和国', duplicateGroup: null, hint: 'ロシア革命混乱期に独立を宣言した政権' },
+      { id: 'r2-06', session: 2, label: '第2回 ⑥', slideNote: '⑥', answer: 'ペトリューラ', duplicateGroup: null, hint: 'ウクライナ国民共和国の指導者・軍司令官' },
+      { id: 'r2-07', session: 2, label: '第2回 ⑦', slideNote: '⑦', answer: '戦時共産主義', duplicateGroup: null, hint: 'ロシア内戦期にレーニン政権がとった徴発・統制経済政策' },
+      { id: 'r2-08', session: 2, label: '第2回 ⑧', slideNote: '⑧', answer: 'ネップ（新経済政策）', duplicateGroup: null, hint: '1921年導入、農民の現物税化や小規模商業・私営を一部認めた政策' },
+      { id: 'r2-09', session: 2, label: '第2回 ⑨', slideNote: '⑨', answer: 'スターリン', duplicateGroup: null, hint: 'ソ連共産党書記長、「一国社会主義」や五か年計画を推進' },
+      { id: 'r2-10', session: 2, label: '第2回 ⑩', slideNote: '⑩', answer: '第一次五か年計画', duplicateGroup: null, hint: '1928年開始、ソ連の重工業化と農業集団化を推進した計画' },
+      { id: 'r2-11', session: 2, label: '第2回 ⑪', slideNote: '⑪', answer: 'ホロドモール', duplicateGroup: null, hint: '1930年代前半にソ連の農業集団化政策などを背景にウクライナ等で発生した大飢饉' },
+      { id: 'r2-12', session: 2, label: '第2回 ⑫', slideNote: '⑫', answer: 'ミュンヘン一揆', duplicateGroup: null, hint: '1923年、ヒトラーとナチスがミュンヘンで起こした武装蜂起未遂事件' },
+      { id: 'r2-13', session: 2, label: '第2回 ⑬', slideNote: '⑬（番号消え空欄）', answer: 'ロカルノ条約', duplicateGroup: null, hint: '1925年、西欧国境の不可侵などを確認しドイツの国際連盟加盟への道を開いた条約' },
+      { id: 'r2-14', session: 2, label: '第2回 ⑭', slideNote: '⑭', answer: 'ヤング案', duplicateGroup: null, hint: '1929年策定のドイツ賠償金支払い改定案（ドーズ案の後継）' },
+      { id: 'r2-15', session: 2, label: '第2回 ⑮', slideNote: '⑮', answer: 'ヒンデンブルク', duplicateGroup: null, hint: '第一次大戦のドイツ軍司令官、のちヴァイマール共和国大統領' },
+      { id: 'r2-16', session: 2, label: '第2回 ⑯', slideNote: '⑯', answer: '蒋介石', duplicateGroup: null, hint: '孫文死後に国民党を率い、北伐や抗日戦争を指導した人物' },
+      { id: 'r2-17', session: 2, label: '第2回 ⑰', slideNote: '⑰', answer: '北伐', duplicateGroup: null, hint: '1926年開始、広東国民政府が北京の軍閥政権打倒を目指して進めた軍事行動' },
+      { id: 'r2-18', session: 2, label: '第2回 ⑱', slideNote: '⑱', answer: 'ガンディー', duplicateGroup: null, hint: '「マハトマ」と呼ばれ、非暴力・不服従運動でインド独立運動を指導' },
+      { id: 'r2-19', session: 2, label: '第2回 ⑲', slideNote: '⑲', answer: '塩の行進', duplicateGroup: null, hint: '1930年、ガンディーがイギリスの製塩専売法に抗議して海岸まで行進した運動' },
+
+      // 第3回（令和8年度歴史B第3回）：計18個
+      { id: 'r3-01', session: 3, label: '第3回 ①', slideNote: '①', answer: '原敬', duplicateGroup: null, hint: '1918年成立の「本格的政党内閣」の首相、「平民宰相」と呼ばれた' },
+      { id: 'r3-02', session: 3, label: '第3回 ②', slideNote: '②', answer: 'ワシントン会議', duplicateGroup: null, hint: '1921〜1922年開催、海軍軍縮条約や九か国条約などが結ばれた国際会議' },
+      { id: 'r3-03', session: 3, label: '第3回 ③', slideNote: '③', answer: '5:5:3', duplicateGroup: null, hint: 'ワシントン海軍軍縮条約における主力艦保有比率（米：英：日）' },
+      { id: 'r3-04', session: 3, label: '第3回 ④', slideNote: '④', answer: '関東大震災', duplicateGroup: null, hint: '1923年9月1日に南関東を中心に発生した大地震' },
+      { id: 'r3-05', session: 3, label: '第3回 ⑤', slideNote: '⑤', answer: '金融恐慌', duplicateGroup: null, hint: '1927年、震災手形処理問題などをきっかけに銀行の休業・取り付け騒ぎが広がった恐慌' },
+      { id: 'r3-06', session: 3, label: '第3回 ⑥', slideNote: '⑥', answer: '円本', duplicateGroup: null, hint: '昭和初期に流行した「一冊1円」の廉価版全集・出版物' },
+      { id: 'r3-07', session: 3, label: '第3回 ⑦', slideNote: '⑦', answer: 'ラジオ放送', duplicateGroup: null, hint: '1925年に開始され、マスメディア・大衆文化の普及を促した放送メディア' },
+      { id: 'r3-08', session: 3, label: '第3回 ⑧', slideNote: '⑧', answer: '西田幾多郎', duplicateGroup: null, hint: '『善の研究』で知られ、京都学派の源流となった哲学者' },
+      { id: 'r3-09', session: 3, label: '第3回 ⑨', slideNote: '⑨', answer: '野口英世', duplicateGroup: null, hint: '黄熱病や梅毒の研究などで国際的に知られた細菌学者' },
+      { id: 'r3-10', session: 3, label: '第3回 ⑩', slideNote: '⑩', answer: '本多光太郎', duplicateGroup: null, hint: 'KS鋼（本多鋼）を発明した金属物理学者・材料科学者' },
+      { id: 'r3-11', session: 3, label: '第3回 ⑪', slideNote: '⑪', answer: '昭和恐慌', duplicateGroup: null, hint: '1929年世界恐慌の影響と金解禁政策などが重なり深刻化した昭和初期の不況' },
+      { id: 'r3-12', session: 3, label: '第3回 ⑫', slideNote: '⑫', answer: '小作争議', duplicateGroup: null, hint: '小作料の引き下げや耕作権の確保などを求めて小作人が地主に対して行った争議' },
+      { id: 'r3-13', session: 3, label: '第3回 ⑬', slideNote: 'スライド表記「3」', answer: '満州国', duplicateGroup: null, hint: '1932年、関東軍主導で中国東北部につくられた建国政権' },
+      { id: 'r3-14', session: 3, label: '第3回 ⑭', slideNote: '⑭', answer: 'リットン調査団', duplicateGroup: null, hint: '満州事変の真相調査のため国際連盟が派遣した調査団' },
+      { id: 'r3-15', session: 3, label: '第3回 ⑮', slideNote: '⑮', answer: '松岡洋右', duplicateGroup: null, hint: '1933年、国際連盟総会で日本の連盟脱退を通告した全権・外相' },
+      { id: 'r3-16', session: 3, label: '第3回 ⑯', slideNote: '⑯（番号消え空欄／犬養毅スライドにも同語句の空欄あり）', answer: '五・一五事件', duplicateGroup: 'go-ichigo', hint: '1932年5月15日、海軍青年将校らが犬養毅首相を射殺し政党内閣終焉の契機となった事件' },
+      { id: 'r3-17', session: 3, label: '第3回 ⑰', slideNote: 'スライド表記「⑪」', answer: '二・二六事件', duplicateGroup: null, hint: '1936年2月26日、皇道派の影響を受けた陸軍青年将校らが起こしたクーデタ未遂事件' },
+      { id: 'r3-18', session: 3, label: '第3回 ⑱', slideNote: '⑱（番号消え空欄）', answer: '日華事変', duplicateGroup: null, hint: '1937年7月の盧溝橋事件を端緒に日中間の全面戦争へと拡大した戦争（日中戦争）' },
+
+      // 第5回（令和8年度歴史B第5回）：計13個
+      { id: 'r5-01', session: 5, label: '第5回 ①', slideNote: '①', answer: '暗黒の木曜日', duplicateGroup: null, hint: '1929年10月24日、ニューヨーク株式市場で大暴落が起きた日' },
+      { id: 'r5-02', session: 5, label: '第5回 ②', slideNote: '②', answer: 'ローズヴェルト', duplicateGroup: null, hint: '1933年大統領就任、ニューディール政策や炉辺談話で知られる（F.D.ローズヴェルト）' },
+      { id: 'r5-03', session: 5, label: '第5回 ③', slideNote: '③', answer: 'ニューディール', duplicateGroup: null, hint: '大恐慌克服のためアメリカが行った公共事業・金融改革などの一連の政策' },
+      { id: 'r5-04', session: 5, label: '第5回 ④', slideNote: '④', answer: '全権委任法', duplicateGroup: null, hint: '1933年3月、ドイツ議会が可決しヒトラー政権に法律制定権を委ねた法律' },
+      { id: 'r5-05', session: 5, label: '第5回 ⑤', slideNote: '⑤', answer: 'ヒトラー', duplicateGroup: null, hint: 'ナチス党首、ドイツ首相・総統となり独裁体制を築いた人物' },
+      { id: 'r5-06', session: 5, label: '第5回 ⑥', slideNote: '⑥', answer: 'エチオピア', duplicateGroup: null, hint: '1935〜1936年、イタリアが侵略戦争を行った東アフリカの国' },
+      { id: 'r5-07', session: 5, label: '第5回 ⑦', slideNote: '⑦', answer: 'フランコ', duplicateGroup: null, hint: 'スペイン内戦で反乱軍を率いて勝利し、長期独裁体制を築いた将軍' },
+      { id: 'r5-08', session: 5, label: '第5回 ⑧', slideNote: '⑧', answer: 'ピカソ', duplicateGroup: null, hint: 'スペイン内戦中のゲルニカ爆撃などを題材に『ゲルニカ』を描いた画家' },
+      { id: 'r5-09', session: 5, label: '第5回 ⑨', slideNote: '⑨', answer: 'ラインラント', duplicateGroup: null, hint: '1936年、ドイツ軍が非武装地帯であったこの地域に進駐した' },
+      { id: 'r5-10', session: 5, label: '第5回 ⑩', slideNote: '⑩', answer: 'オーストリア', duplicateGroup: null, hint: '1938年3月、ドイツに併合された国（アンシュルス）' },
+      { id: 'r5-11', session: 5, label: '第5回 ⑪', slideNote: '⑪', answer: 'チェンバレン', duplicateGroup: null, hint: 'ミュンヘン協定締結時のイギリス首相、宥和政策をとった' },
+      { id: 'r5-12', session: 5, label: '第5回 ⑫', slideNote: '⑫', answer: 'ミュンヘン協定', duplicateGroup: null, hint: '1938年9月、ドイツによるズデーテン地方割譲などを認めた英仏独伊の協定' },
+      { id: 'r5-13', session: 5, label: '第5回 ⑬', slideNote: '⑬', answer: '日独伊三国同盟（三国枢軸）', duplicateGroup: null, hint: '1940年9月締結、日・独・伊が軍事・経済協力を約した同盟' },
+
+      // 第6回（令和8年度歴史B第6回）：計11個
+      { id: 'r6-01', session: 6, label: '第6回 ①', slideNote: '①', answer: '汪兆銘', duplicateGroup: null, hint: '日中戦争期、重慶の国民政府から離脱して南京に親日政権を樹立した政治家' },
+      { id: 'r6-02', session: 6, label: '第6回 ②', slideNote: '②', answer: '冬戦争', duplicateGroup: null, hint: '1939〜1940年、ソ連がフィンランドへ侵攻した戦争' },
+      { id: 'r6-03', session: 6, label: '第6回 ③', slideNote: '③', answer: 'ダンケルク', duplicateGroup: null, hint: '1940年初夏、英仏連合軍がドイツ軍に包囲され大規模撤退を行った北フランスの港町' },
+      { id: 'r6-04', session: 6, label: '第6回 ④', slideNote: '④', answer: 'ヴィシー政府（ヴィシー政権）', duplicateGroup: null, hint: '1940年の対独休戦後、ペタンを首班としてフランス中南部に成立した政権' },
+      { id: 'r6-05', session: 6, label: '第6回 ⑤', slideNote: '⑤', answer: 'ド＝ゴール（ド・ゴール）', duplicateGroup: null, hint: 'ロンドンから「自由フランス」の徹底抗戦を呼びかけた軍人・指導者' },
+      { id: 'r6-06', session: 6, label: '第6回 ⑥', slideNote: '⑥', answer: 'チャーチル', duplicateGroup: null, hint: '第二次世界大戦期、対独徹底抗戦を主導したイギリス首相' },
+      { id: 'r6-07', session: 6, label: '第6回 ⑦', slideNote: '⑦', answer: '北アフリカ', duplicateGroup: null, hint: '枢軸軍と連合軍の間で激しい戦いが繰り広げられた地中海沿岸地域' },
+      { id: 'r6-08', session: 6, label: '第6回 ⑧', slideNote: '⑧', answer: '東条英機', duplicateGroup: null, hint: '1941年10月に首相となり、対米開戦時の指導者となった陸軍大将' },
+      { id: 'r6-09', session: 6, label: '第6回 ⑨', slideNote: '⑨', answer: 'スターリングラード', duplicateGroup: null, hint: '1942〜1943年、独ソ戦の転換点となったヴォルガ川沿岸都市での攻防戦' },
+      { id: 'r6-10', session: 6, label: '第6回 ⑩', slideNote: '⑩', answer: 'ノルマンディー', duplicateGroup: null, hint: '1944年6月、連合軍が西欧第二戦線を開くため上陸作戦を行ったフランス北部海岸地域' },
+      { id: 'r6-11', session: 6, label: '第6回 ⑪', slideNote: '⑪', answer: 'ポツダム宣言', duplicateGroup: null, hint: '1945年7月、米・英・中（のちにソ連も参加）が日本に無条件降伏などを求めた宣言' }
+    ];
+
+    const ALL_ANSWERS = Array.from(new Set(MASTER_QUESTIONS.map(q => q.answer)));
+
+    const SESSION_LABELS = {
+      1: '第1回（19問・重複除16）',
+      2: '第2回（19問）',
+      3: '第3回（18問）',
+      5: '第5回（13問）',
+      6: '第6回（11問）'
+    };
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return { mastered: [], mistakes: [] };
+        const parsed = JSON.parse(raw);
+        return {
+          mastered: Array.isArray(parsed.mastered) ? parsed.mastered : [],
+          mistakes: Array.isArray(parsed.mistakes) ? parsed.mistakes : []
+        };
+      } catch (e) {
+        return { mastered: [], mistakes: [] };
+      }
+    }
+
+    function saveProgress(progress) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch (e) {
+        console.warn('localStorage save failed:', e);
+      }
+    }
+
+    let state = {
+      view: 'home', // 'home' | 'quiz' | 'result'
+      progress: loadProgress(),
+      // 設定
+      dedupMode: 'all80', // 'all80'（重複あり全80問） | 'dedup77'（重複除き全77問）
+      playMode: 'mc4', // 'mc4'（4択） | 'flash'（一問一答）
+      scope: 'all', // 'all' | 'mistakes' | '1' | '2' | '3' | '5' | '6'
+      countOption: '10', // '10' | '20' | 'all'
+      // プレイ中状態
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      combo: 0,
+      answeredCurrent: false,
+      selectedChoice: null,
+      currentChoices: [],
+      flashRevealed: false,
+      sessionHistory: []
+    };
+
+    function getPoolQuestions() {
+      let base = [...MASTER_QUESTIONS];
+      if (state.dedupMode === 'dedup77') {
+        const seenGroups = new Set();
+        const seenAnswers = new Set();
+        base = base.filter(q => {
+          if (q.duplicateGroup) {
+            if (seenGroups.has(q.duplicateGroup)) return false;
+            seenGroups.add(q.duplicateGroup);
+            return true;
+          }
+          if (seenAnswers.has(q.answer)) return false;
+          seenAnswers.add(q.answer);
+          return true;
+        });
+      }
+
+      if (state.scope === 'mistakes') {
+        const mistakeSet = new Set(state.progress.mistakes);
+        return base.filter(q => mistakeSet.has(q.id));
+      }
+      if (['1', '2', '3', '5', '6'].includes(state.scope)) {
+        const sNum = Number(state.scope);
+        return base.filter(q => q.session === sNum);
+      }
+      return base;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function buildChoicesForQuestion(question) {
+      // 同一解答・同一duplicateGroupを誤答から除外して3つ選ぶ
+      const candidates = ALL_ANSWERS.filter(ans => ans !== question.answer);
+      const distractors = shuffleArray(candidates).slice(0, 3);
+      return shuffleArray([question.answer, ...distractors]);
+    }
+
+    function startQuiz() {
+      const pool = getPoolQuestions();
+      if (pool.length === 0) {
+        alert('選択された条件の出題対象問題が0問です。別の範囲を選んでください。');
+        return;
+      }
+
+      const shuffled = shuffleArray(pool);
+      const limit = state.countOption === 'all'
+        ? shuffled.length
+        : Math.min(Number(state.countOption), shuffled.length);
+      const selected = shuffled.slice(0, limit);
+
+      state.questions = selected;
+      state.currentIndex = 0;
+      state.score = 0;
+      state.combo = 0;
+      state.answeredCurrent = false;
+      state.selectedChoice = null;
+      state.flashRevealed = false;
+      state.sessionHistory = [];
+      state.currentChoices = state.playMode === 'mc4' ? buildChoicesForQuestion(selected[0]) : [];
+      state.view = 'quiz';
+      render();
+    }
+
+    function recordAnswer(question, isCorrect) {
+      const masteredSet = new Set(state.progress.mastered);
+      const mistakesSet = new Set(state.progress.mistakes);
+
+      if (isCorrect) {
+        state.score += 1;
+        state.combo += 1;
+        masteredSet.add(question.id);
+        mistakesSet.delete(question.id);
+      } else {
+        state.combo = 0;
+        mistakesSet.add(question.id);
+        masteredSet.delete(question.id);
+      }
+
+      state.progress = {
+        mastered: Array.from(masteredSet),
+        mistakes: Array.from(mistakesSet)
+      };
+      saveProgress(state.progress);
+
+      state.sessionHistory.push({
+        question,
+        isCorrect
+      });
+    }
+
+    function handleSelectChoice(choice) {
+      if (state.answeredCurrent) return;
+      const q = state.questions[state.currentIndex];
+      const isCorrect = choice === q.answer;
+      state.selectedChoice = choice;
+      state.answeredCurrent = true;
+      recordAnswer(q, isCorrect);
+      render();
+    }
+
+    function handleRevealFlash() {
+      if (state.flashRevealed) return;
+      state.flashRevealed = true;
+      render();
+    }
+
+    function handleFlashSelfGrade(isKnown) {
+      if (state.answeredCurrent) return;
+      const q = state.questions[state.currentIndex];
+      state.selectedChoice = isKnown ? 'known' : 'unknown';
+      state.answeredCurrent = true;
+      recordAnswer(q, isKnown);
+      render();
+    }
+
+    function handleNextQuestion() {
+      if (state.currentIndex + 1 < state.questions.length) {
+        state.currentIndex += 1;
+        state.answeredCurrent = false;
+        state.selectedChoice = null;
+        state.flashRevealed = false;
+        const nextQ = state.questions[state.currentIndex];
+        state.currentChoices = state.playMode === 'mc4' ? buildChoicesForQuestion(nextQ) : [];
+        render();
+      } else {
+        state.view = 'result';
+        render();
+      }
+    }
+
+    function handleResetProgress() {
+      if (!confirm('習得済み・要復習の保存データをすべてリセットしますか？')) return;
+      state.progress = { mastered: [], mistakes: [] };
+      saveProgress(state.progress);
+      render();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderHeader() {
+      const comboEl = document.getElementById('headerCombo');
+      const comboCountEl = document.getElementById('comboCount');
+      const progContainer = document.getElementById('progressContainer');
+      const progText = document.getElementById('progressText');
+      const scoreText = document.getElementById('scoreText');
+      const progBar = document.getElementById('progressBar');
+
+      if (state.combo >= 2 && state.view === 'quiz') {
+        comboEl.classList.remove('hidden');
+        comboEl.classList.add('flex');
+        comboCountEl.textContent = state.combo;
+      } else {
+        comboEl.classList.add('hidden');
+        comboEl.classList.remove('flex');
+      }
+
+      if (state.view === 'quiz' && state.questions.length > 0) {
+        progContainer.classList.remove('hidden');
+        const total = state.questions.length;
+        const currentNum = state.currentIndex + 1;
+        progText.textContent = `第 ${currentNum} / ${total} 問`;
+        scoreText.textContent = `正解: ${state.score}`;
+        const pct = Math.round(((state.currentIndex + (state.answeredCurrent ? 1 : 0)) / total) * 100);
+        progBar.style.width = `${pct}%`;
+      } else {
+        progContainer.classList.add('hidden');
+      }
+    }
+
+    function renderHome() {
+      const totalActive = state.dedupMode === 'all80' ? 80 : 77;
+      const validIds = new Set(getPoolQuestions().map(q => q.id));
+      const masteredCount = state.progress.mastered.filter(id => validIds.has(id)).length;
+      const mistakesCount = state.progress.mistakes.filter(id => validIds.has(id)).length;
+      const availablePoolCount = getPoolQuestions().length;
+
+      return `
+        <div class="space-y-4">
+          <!-- 進捗サマリー -->
+          <section class="bg-gradient-to-br from-brand-50 to-indigo-100/80 border border-indigo-200 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-brand-700 bg-white px-2.5 py-1 rounded-full border border-indigo-200">
+                ${state.dedupMode === 'all80' ? '重複あり：全80問' : '重複除き：全77問'}
+              </span>
+              <span class="text-xs text-slate-600 font-medium">
+                第4回は () 空欄なしのため除外
+              </span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center mt-3">
+              <div class="bg-white rounded-xl p-2.5 shadow-xs border border-indigo-100">
+                <div class="text-lg font-extrabold text-brand-700">${totalActive}</div>
+                <div class="text-[11px] text-slate-500">対象問題数</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 shadow-xs border border-emerald-100">
+                <div class="text-lg font-extrabold text-emerald-600">${masteredCount}</div>
+                <div class="text-[11px] text-slate-500">習得済み</div>
+              </div>
+              <div class="bg-white rounded-xl p-2.5 shadow-xs border border-rose-100">
+                <div class="text-lg font-extrabold text-rose-600">${mistakesCount}</div>
+                <div class="text-[11px] text-slate-500">要復習</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- 問題数カウント方式 -->
+          <section class="bg-white border border-slate-200 rounded-2xl p-3.5">
+            <label class="block text-xs font-bold text-slate-700 mb-2">1. 問題数の基準（重複の扱い）</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-dedup="all80" class="dedup-btn tap-card py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+                state.dedupMode === 'all80'
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+                重複あり（全80問）
+              </button>
+              <button type="button" data-dedup="dedup77" class="dedup-btn tap-card py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+                state.dedupMode === 'dedup77'
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+                重複除き（全77問）
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-1.5">
+              ※第1回の「ファシスト党」「ムッソリーニ」再出現分および第3回⑯「五・一五事件」の別スライド空欄を含めるか選択できます。
+            </p>
+          </section>
+
+          <!-- 出題モード -->
+          <section class="bg-white border border-slate-200 rounded-2xl p-3.5">
+            <label class="block text-xs font-bold text-slate-700 mb-2">2. 出題モード</label>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" data-playmode="mc4" class="playmode-btn tap-card py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+                state.playMode === 'mc4'
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+                4択クイズモード
+              </button>
+              <button type="button" data-playmode="flash" class="playmode-btn tap-card py-2.5 px-3 rounded-xl text-xs font-bold border transition ${
+                state.playMode === 'flash'
+                  ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+                一問一答・暗記モード
+              </button>
+            </div>
+          </section>
+
+          <!-- 出題範囲 -->
+          <section class="bg-white border border-slate-200 rounded-2xl p-3.5">
+            <label class="block text-xs font-bold text-slate-700 mb-2">3. 出題範囲</label>
+            <div class="grid grid-cols-2 gap-2 mb-2">
+              <button type="button" data-scope="all" class="scope-btn tap-card py-2 px-3 rounded-xl text-xs font-bold border text-left transition ${
+                state.scope === 'all'
+                  ? 'bg-brand-600 text-white border-brand-600'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+                全範囲ランダム
+              </button>
+              <button type="button" data-scope="mistakes" class="scope-btn tap-card py-2 px-3 rounded-xl text-xs font-bold border text-left transition ${
+                state.scope === 'mistakes'
+                  ? 'bg-rose-600 text-white border-rose-600'
+                  : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+              }">
+                苦手克服（${mistakesCount}問）
+              </button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${[1, 2, 3, 5, 6].map(s => `
+                <button type="button" data-scope="${s}" class="scope-btn tap-card py-2 px-2.5 rounded-xl text-[11px] font-bold border text-left transition ${
+                  state.scope === String(s)
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }">
+                  ${SESSION_LABELS[s]}
+                </button>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- 出題数 -->
+          <section class="bg-white border border-slate-200 rounded-2xl p-3.5">
+            <div class="flex items-center justify-between mb-2">
+              <label class="text-xs font-bold text-slate-700">4. 出題数</label>
+              <span class="text-[11px] text-slate-500">現在の対象：${availablePoolCount}問</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              ${[
+                { val: '10', label: '10問' },
+                { val: '20', label: '20問' },
+                { val: 'all', label: `全問（${availablePoolCount}）` }
+              ].map(opt => `
+                <button type="button" data-count="${opt.val}" class="count-btn tap-card py-2 px-2 rounded-xl text-xs font-bold border transition ${
+                  state.countOption === opt.val
+                    ? 'bg-brand-600 text-white border-brand-600'
+                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                }">
+                  ${opt.label}
+                </button>
+              `).join('')}
+            </div>
+          </section>
+
+          <!-- スタートボタン -->
+          <button id="startQuizBtn" type="button" class="w-full tap-card py-3.5 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base shadow-lg shadow-indigo-500/25 transition">
+            クイズを開始する
+          </button>
+
+          <!-- リセット -->
+          <div class="pt-1 text-center">
+            <button id="resetProgressBtn" type="button" class="text-xs text-slate-400 hover:text-rose-500 underline transition">
+              学習進捗（習得済み・要復習）をリセット
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuiz() {
+      const q = state.questions[state.currentIndex];
+      const isLast = state.currentIndex + 1 === state.questions.length;
+
+      let bodyHtml = `
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs mb-4">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="inline-block text-xs font-bold bg-brand-50 text-brand-700 border border-indigo-200 px-2.5 py-0.5 rounded-full">
+              ${escapeHtml(q.label)}
+            </span>
+            <span class="text-[11px] text-slate-400">
+              ${state.playMode === 'mc4' ? '4択モード' : '暗記モード'}
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 mb-2">スライド表記：${escapeHtml(q.slideNote)}</p>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center my-2">
+            <div class="text-xs text-slate-500 mb-1">空欄に入る語句は？</div>
+            <div class="text-lg font-extrabold text-slate-900 tracking-wide">（　　　　　）</div>
+          </div>
+          <p class="text-xs text-slate-600 mt-2 leading-relaxed">
+            <span class="font-bold text-brand-700">ポイント：</span>${escapeHtml(q.hint)}
+          </p>
+        </div>
+      `;
+
+      if (state.playMode === 'mc4') {
+        bodyHtml += `<div class="space-y-2.5">`;
+        state.currentChoices.forEach((choice, idx) => {
+          let btnClass = 'bg-white border-slate-200 text-slate-800 hover:bg-indigo-50/50 hover:border-indigo-300';
+          if (state.answeredCurrent) {
+            if (choice === q.answer) {
+              btnClass = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-2 ring-emerald-400/40';
+            } else if (choice === state.selectedChoice) {
+              btnClass = 'bg-rose-50 border-rose-500 text-rose-900';
+            } else {
+              btnClass = 'bg-slate-50 border-slate-200 text-slate-400 opacity-70';
+            }
+          }
+          bodyHtml += `
+            <button type="button" data-choice="${escapeHtml(choice)}" ${state.answeredCurrent ? 'disabled' : ''} class="choice-btn tap-card w-full text-left p-3.5 rounded-xl border-2 font-bold text-sm transition flex items-center justify-between ${btnClass}">
+              <span><span class="text-xs font-mono mr-2 opacity-60">${idx + 1}.</span>${escapeHtml(choice)}</span>
+              ${
+                state.answeredCurrent && choice === q.answer
+                  ? '<span class="text-emerald-600 text-sm font-extrabold">〇 正解</span>'
+                  : (state.answeredCurrent && choice === state.selectedChoice
+                      ? '<span class="text-rose-600 text-sm font-extrabold">×</span>'
+                      : '')
+              }
+            </button>
+          `;
+        });
+        bodyHtml += `</div>`;
+      } else {
+        // 一問一答・暗記モード
+        if (!state.flashRevealed) {
+          bodyHtml += `
+            <button id="revealFlashBtn" type="button" class="w-full tap-card py-4 px-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-md transition">
+              解答を表示する
+            </button>
+          `;
+        } else {
+          bodyHtml += `
+            <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center mb-3">
+              <div class="text-xs text-brand-700 font-bold mb-1">正解</div>
+              <div class="text-xl font-extrabold text-slate-900">${escapeHtml(q.answer)}</div>
+            </div>
+          `;
+          if (!state.answeredCurrent) {
+            bodyHtml += `
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-grade="unknown" class="grade-btn tap-card py-3.5 px-3 rounded-xl bg-rose-50 border-2 border-rose-300 text-rose-800 font-bold text-sm">
+                  まだ曖昧
+                </button>
+                <button type="button" data-grade="known" class="grade-btn tap-card py-3.5 px-3 rounded-xl bg-emerald-50 border-2 border-emerald-400 text-emerald-900 font-bold text-sm">
+                  完璧に覚えた！
+                </button>
+              </div>
+            `;
+          }
+        }
+      }
+
+      if (state.answeredCurrent) {
+        const isCorrect = state.playMode === 'mc4'
+          ? state.selectedChoice === q.answer
+          : state.selectedChoice === 'known';
+
+        bodyHtml += `
+          <div class="mt-4 p-3.5 rounded-2xl border ${
+            isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
+          }">
+            <div class="font-extrabold text-sm mb-1">
+              ${isCorrect ? '🎉 正解！' : '📌 復習しましょう'}
+            </div>
+            <div class="text-xs">
+              解答：<span class="font-extrabold underline">${escapeHtml(q.answer)}</span>
+            </div>
+          </div>
+          <button id="nextQuestionBtn" type="button" class="mt-3 w-full tap-card py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm shadow-md transition">
+            ${isLast ? '結果を見る' : '次の問題へ →'}
+          </button>
+        `;
+      }
+
+      bodyHtml += `
+        <div class="mt-4 text-center">
+          <button id="quitQuizBtn" type="button" class="text-xs text-slate-400 hover:text-slate-600 underline">
+            設定画面に戻る
+          </button>
+        </div>
+      `;
+
+      return bodyHtml;
+    }
+
+    function renderResult() {
+      const total = state.questions.length;
+      const pct = total > 0 ? Math.round((state.score / total) * 100) : 0;
+
+      const rowsHtml = state.sessionHistory.map((item, i) => `
+        <div class="flex items-center justify-between py-2 px-3 rounded-xl border text-xs ${
+          item.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'
+        }">
+          <div class="pr-2">
+            <span class="font-bold text-slate-700">${i + 1}. ${escapeHtml(item.question.label)}</span>
+            <span class="mx-1.5 text-slate-400">|</span>
+            <span class="font-extrabold text-slate-900">${escapeHtml(item.question.answer)}</span>
+          </div>
+          <span class="font-extrabold shrink-0 ${item.isCorrect ? 'text-emerald-600' : 'text-rose-600'}">
+            ${item.isCorrect ? '〇' : '×'}
+          </span>
+        </div>
+      `).join('');
+
+      return `
+        <div class="space-y-4">
+          <section class="bg-gradient-to-br from-brand-600 to-indigo-800 text-white rounded-2xl p-5 text-center shadow-md">
+            <div class="text-xs text-indigo-200 font-bold mb-1">セッション完了</div>
+            <div class="text-4xl font-extrabold my-1">${state.score} <span class="text-lg font-normal">/ ${total} 問</span></div>
+            <div class="text-sm font-bold text-emerald-300">正答率 ${pct}%</div>
+          </section>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="retrySameBtn" type="button" class="tap-card py-3 px-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-xs">
+              もう一度挑戦する
+            </button>
+            <button id="backHomeBtn" type="button" class="tap-card py-3 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs border border-slate-200">
+              ホーム・設定へ戻る
+            </button>
+          </div>
+
+          <section class="bg-white border border-slate-200 rounded-2xl p-3.5">
+            <h2 class="text-xs font-bold text-slate-700 mb-2.5">今回の解答一覧</h2>
+            <div class="space-y-1.5 max-h-80 overflow-y-auto pr-1">
+              ${rowsHtml}
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.dedup-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dedupMode = btn.dataset.dedup;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.playmode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.playMode = btn.dataset.playmode;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.scope-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.scope = btn.dataset.scope;
+          render();
+        });
+      });
+
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.countOption = btn.dataset.count;
+          render();
+        });
+      });
+
+      const startBtn = document.getElementById('startQuizBtn');
+      if (startBtn) startBtn.addEventListener('click', startQuiz);
+
+      const resetBtn = document.getElementById('resetProgressBtn');
+      if (resetBtn) resetBtn.addEventListener('click', handleResetProgress);
+
+      document.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleSelectChoice(btn.dataset.choice));
+      });
+
+      const revealBtn = document.getElementById('revealFlashBtn');
+      if (revealBtn) revealBtn.addEventListener('click', handleRevealFlash);
+
+      document.querySelectorAll('.grade-btn').forEach(btn => {
+        btn.addEventListener('click', () => handleFlashSelfGrade(btn.dataset.grade === 'known'));
+      });
+
+      const nextBtn = document.getElementById('nextQuestionBtn');
+      if (nextBtn) nextBtn.addEventListener('click', handleNextQuestion);
+
+      const quitBtn = document.getElementById('quitQuizBtn');
+      if (quitBtn) {
+        quitBtn.addEventListener('click', () => {
+          state.view = 'home';
+          state.combo = 0;
+          render();
+        });
+      }
+
+      const retryBtn = document.getElementById('retrySameBtn');
+      if (retryBtn) retryBtn.addEventListener('click', startQuiz);
+
+      const backHomeBtn = document.getElementById('backHomeBtn');
+      if (backHomeBtn) {
+        backHomeBtn.addEventListener('click', () => {
+          state.view = 'home';
+          render();
+        });
+      }
+    }
+
+    function render() {
+      renderHeader();
+      const mainEl = document.getElementById('mainContent');
+      if (state.view === 'home') {
+        mainEl.innerHTML = renderHome();
+      } else if (state.view === 'quiz') {
+        mainEl.innerHTML = renderQuiz();
+      } else {
+        mainEl.innerHTML = renderResult();
+      }
+      bindEvents();
+    }
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      state.view = 'home';
+      state.combo = 0;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
